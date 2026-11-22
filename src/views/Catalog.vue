@@ -243,9 +243,9 @@
                                         </span>
                                     </div>
 
-                                    <!-- Designer -->
+                                    <!-- Toko -->
                                     <p class="text-xs text-[#68686C]">
-                                        oleh {{ font.designer }}
+                                        oleh {{ font.storeName || font.designer || 'Toko —' }}
                                     </p>
 
                                     <!-- License Information -->

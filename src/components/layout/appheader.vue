@@ -232,7 +232,7 @@ export default defineComponent({
               {{ authStore.user?.name || 'Akun saya' }}
             </p>
             <RouterLink
-              :to="{ name: authStore.isCreator ? 'creator-fonts' : 'request-designer' }"
+              :to="{ name: authStore.isCreator ? 'creator-fonts' : 'register-creator' }"
               role="menuitem"
               class="block px-4 py-2.5 text-sm font-medium text-[#121214] transition-colors hover:bg-[#FAF8F5]"
               @click="closeUserMenu"

@@ -40,6 +40,9 @@
                 {{ font.name }}
             </span>
             <p class="font-['Geist'] text-xs text-[#68686C]">
+                oleh {{ font.storeName || font.designer || 'Toko —' }}
+            </p>
+            <p class="font-['Geist'] text-xs text-[#68686C]">
                 {{ styleCount === null ? '—' : styleCount }} style ·
                 {{ font.price === 0 ? 'Gratis' : Number.isFinite(Number(font.price)) ? formatPrice(font.price) : '—' }}
             </p>

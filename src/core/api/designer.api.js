@@ -55,21 +55,23 @@ function normalizeFont(value, designerName) {
         throw new TypeError("The designer API returned a font without an ID.");
     }
 
-    const designer =
-        typeof font.designer === "string"
-            ? font.designer
-            : firstString(
-                font.store_id?.name,
-                font.user_id?.name,
-                font.user?.name,
-                designerName,
-            );
+    const storeName = firstString(
+        font.storeName,
+        font.store_id?.slug,
+        font.store_id?.name,
+        font.designer,
+        font.user_id?.name,
+        font.user?.name,
+        designerName,
+    );
+    const designer = storeName;
 
     return {
         ...font,
         id: String(id),
         name: firstString(font.name),
         designer,
+        storeName: firstString(font.storeName, font.store_id?.slug, font.store_id?.name, designer),
         category:
             typeof font.category === "string"
                 ? font.category

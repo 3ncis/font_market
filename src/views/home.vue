@@ -684,7 +684,7 @@ export default defineComponent({
 
         const matchSearch =
           font.name.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
-          font.designer.toLowerCase().includes(this.searchQuery.toLowerCase());
+          (font.storeName || font.designer).toLowerCase().includes(this.searchQuery.toLowerCase());
 
         return matchCategory && matchSearch;
       });

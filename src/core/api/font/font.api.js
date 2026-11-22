@@ -11,10 +11,17 @@ function normalizeFont(font) {
         typeof font.category === "string"
             ? font.category
             : font.category_id?.name ?? "";
-    const designer =
-        typeof font.designer === "string"
-            ? font.designer
-            : font.store_id?.name ?? "";
+    const storeName =
+        typeof font.storeName === "string"
+            ? font.storeName
+            : typeof font.store_id?.slug === "string"
+                ? font.store_id.slug
+                : typeof font.store_id?.name === "string"
+                    ? font.store_id.name
+                    : typeof font.designer === "string"
+                        ? font.designer
+                        : "";
+    const designer = storeName;
     const name = typeof font.name === "string" ? font.name : "";
 
     return {
@@ -22,6 +29,7 @@ function normalizeFont(font) {
         id: String(font.id ?? font._id ?? ""),
         name,
         designer,
+        storeName,
         category,
         fontFamily: font.fontFamily ?? name,
         previewText: font.previewText ?? name,

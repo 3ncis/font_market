@@ -19,14 +19,31 @@ function normalizeFont(font) {
         throw new TypeError('The collection API returned a font without an ID.');
     }
 
+    const storeName =
+        typeof font.storeName === 'string'
+            ? font.storeName
+            : typeof font.store_id?.slug === 'string'
+                ? font.store_id.slug
+                : typeof font.store_id?.name === 'string'
+                    ? font.store_id.name
+                    : typeof font.designer === 'string'
+                        ? font.designer
+                        : '';
+    const designer = storeName;
+
     return {
         ...font,
         id: String(rawId),
         name: typeof font.name === 'string' ? font.name : '',
-        designer:
-            typeof font.designer === 'string'
-                ? font.designer
-                : font.store_id?.name ?? '',
+        designer,
+        storeName:
+            typeof font.storeName === 'string'
+                ? font.storeName
+                : typeof font.store_id?.slug === 'string'
+                    ? font.store_id.slug
+                    : typeof font.store_id?.name === 'string'
+                        ? font.store_id.name
+                        : designer,
         category:
             typeof font.category === 'string'
                 ? font.category

@@ -351,7 +351,7 @@ export default defineComponent({
         : false
     },
     fontAsset() {
-      return this.font ? getFontAsset(this.font.id) : null
+      return this.font ? getFontAsset(this.font) : null
     },
     accountKey() {
       const user = this.authStore.currentUser;

@@ -52,6 +52,7 @@ export const ApiEndpoints = {
     fontBySlug: (slug: string) => `/fonts/${encodeURIComponent(slug)}`,
     orders: "/orders",
     designers: "/designer",
+    registerCreator: "/designer/register",
     designerRequests: "/designer/requests",
     myDesignerRequest: "/designer/requests/mine",
     fontCategories: "/fonts/categories",

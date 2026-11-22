@@ -1,17 +1,220 @@
 @import "tailwindcss";
 
-/* Font lokal: family name harus cocok dengan data font yang diterima dari API. */
+@font-face {
+  font-family: 'Indonesiana TrueTypeFont';
+  src: url('../fonts/Indonesiana_TrueTypeFont.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Pajarakan Studs 2';
+  src: url('../fonts/Pajarakan Studs 2.otf') format('opentype');
+  font-display: swap;
+}
+
 @font-face {
   font-family: 'Sinerva';
-  src: url('../fonts/Sinerva.otf');
+  src: url('../fonts/Sinerva.otf') format('opentype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Aceh Darussalam';
+  src: url('../fonts/aceh_darussalam.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Antique Paleoindonesia';
+  src: url('../fonts/antique_paleoindonesia.ttf') format('truetype');
+  font-display: swap;
 }
 
 @font-face {
   font-family: 'Awanika';
-  src: url('../fonts/Awanika.ttf');
+  src: url('../fonts/awanika.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Bali Island';
+  src: url('../fonts/bali_island.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Balinese Family';
+  src: url('../fonts/balinese_family.otf') format('opentype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Batik Gangster';
+  src: url('../fonts/batik_gangster.otf') format('opentype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Bawor';
+  src: url('../fonts/bawor.otf') format('opentype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Belagak';
+  src: url('../fonts/belagak.otf') format('opentype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Belepotan';
+  src: url('../fonts/belepotan.otf') format('opentype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Breakable';
+  src: url('../fonts/breakable.otf') format('opentype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'CF Handsy Mood';
+  src: url('../fonts/cf_handsy_mood.otf') format('opentype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Gurindam';
+  src: url('../fonts/gurindam.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Indonesiana TrueTypeFont 2';
+  src: url('../fonts/indonesiana_truetypefont_2.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Jawadwipa';
+  src: url('../fonts/jawadwipa.otf') format('opentype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Kabayan';
+  src: url('../fonts/kabayan.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Kemasyuran Jawa';
+  src: url('../fonts/kemasyuran_jawa.ttf') format('truetype');
+  font-display: swap;
 }
 
 @font-face {
   font-family: 'Kerisdipa';
-  src: url('../fonts/kerisdipa_Demo.ttf');
+  src: url('../fonts/kerisdipa_Demo.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Ketoprak';
+  src: url('../fonts/ketoprak.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Kota Surabaya';
+  src: url('../fonts/kota_surabaya.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Lovely Bestie';
+  src: url('../fonts/lovely_bestie.otf') format('opentype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Mandalika Indonesia';
+  src: url('../fonts/mandalika_indonesia.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Nine Tails Inline';
+  src: url('../fonts/nine_tails_inline.otf') format('opentype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Pajarakan Studs';
+  src: url('../fonts/pajarakan_studs.otf') format('opentype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Pasar Atom';
+  src: url('../fonts/pasar_atom.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Qidung Swara';
+  src: url('../fonts/qidung_swara_regular.otf') format('opentype');
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Qidung Swara';
+  src: url('../fonts/qidung_swara_italic.otf') format('opentype');
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Springy Fancy';
+  src: url('../fonts/springy_fancy.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Sriwedari';
+  src: url('../fonts/sriwedari.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Uas Tipo';
+  src: url('../fonts/uas_tipo.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Upakarti';
+  src: url('../fonts/upakarti.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Wayang Jawa';
+  src: url('../fonts/wayang_jawa.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Yogyakarta Indonesia';
+  src: url('../fonts/yogyakarta_indonesia_italic.ttf') format('truetype');
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Zamrud Khatulistiwa';
+  src: url('../fonts/zamrud_khatulistiwa.otf') format('opentype');
+  font-display: swap;
 }

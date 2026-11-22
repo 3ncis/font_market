@@ -67,7 +67,7 @@ const routes = [
     alias: '/register/designer',
     name: 'register-creator',
     component: () => import('@/views/auth/RegisterCreatorView.vue'),
-    meta: { title: 'Daftar sebagai Creator' }
+    meta: { title: 'Daftar sebagai Creator', requiresAuth: true }
   },
   {
     path: '/request-designer',

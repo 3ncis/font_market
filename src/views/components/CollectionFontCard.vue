@@ -6,7 +6,7 @@
                     {{ font.name }}
                 </h3>
                 <p class="mt-1 truncate font-['Geist'] text-xs text-[#68686C]">
-                    {{ font.designer }}
+                    oleh {{ font.storeName || font.designer || 'Toko —' }}
                 </p>
             </div>
             <span class="shrink-0 rounded bg-[#F6F6F5] px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-[#68686C]">
@@ -73,7 +73,7 @@ export default {
 
     computed: {
         fontAsset() {
-            return getFontAsset(this.font.id);
+            return getFontAsset(this.font);
         },
 
         previewStyle() {
