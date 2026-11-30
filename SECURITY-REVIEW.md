@@ -35,6 +35,7 @@ Status **Menunggu Uji Manual** berarti alur perlu diuji dengan API, akun, atau l
 ### Autentikasi
 
 #### WB-AUTH-01 — Login dan register lokal berhasil
+- **ID Uji:** WB-AUTH-01
 - **Aspek Keamanan (RM1):** Autentikasi
 - **Lokasi Kode:** `../backend/src/routes/auth.routes.js` (`/register`, `/login`); `../backend/src/services/auth.service.js` (`register`, `login`); `src/core/auth/authStores.ts` (`register`, `login`, `applyAuth`)
 - **Jenis Eksekusi:** Dijalankan oleh AI (Sebagian) & Perlu Uji Manual
@@ -45,6 +46,7 @@ Status **Menunggu Uji Manual** berarti alur perlu diuji dengan API, akun, atau l
 - **Bukti Teknis & Catatan:** Service membandingkan password melalui `comparePassword`, menyamarkan email/password salah dengan respons unauthorized yang sama, dan memeriksa email duplikat sebelum membuat pengguna. Jalankan pada database uji dengan akun Buyer khusus, jangan memakai akun produksi.
 
 #### WB-AUTH-02 — Kredensial salah, akun tidak ditemukan, dan input tidak valid
+- **ID Uji:** WB-AUTH-02
 - **Aspek Keamanan (RM1):** Autentikasi
 - **Lokasi Kode:** `../backend/src/validations/index.js` (`auth.register`, `auth.login`); `../backend/src/services/auth.service.js` (`login`); `src/views/auth/login.vue` (`submitLogin`)
 - **Jenis Eksekusi:** Dijalankan oleh AI (Sebagian) & Perlu Uji Manual
@@ -55,6 +57,7 @@ Status **Menunggu Uji Manual** berarti alur perlu diuji dengan API, akun, atau l
 - **Bukti Teknis & Catatan:** Joi membatasi email dan password register (min. 8 karakter, huruf besar/kecil dan angka). Login menggunakan pesan unauthorized generik untuk akun tidak ditemukan dan password salah.
 
 #### WB-AUTH-03 — Google login dan pertukaran kode
+- **ID Uji:** WB-AUTH-03
 - **Aspek Keamanan (RM1):** Autentikasi
 - **Lokasi Kode:** `../backend/src/services/auth.service.js` (`loginWithGoogle`, `issueGoogleLoginCode`, `exchangeGoogleLoginCode`); `../backend/src/models/googleLoginCode.model.js`; `src/views/auth/GoogleOAuthCallback.vue`; `src/core/auth/auth.api.ts`
 - **Jenis Eksekusi:** Dijalankan oleh AI (Sebagian) & Perlu Uji Manual
@@ -67,6 +70,7 @@ Status **Menunggu Uji Manual** berarti alur perlu diuji dengan API, akun, atau l
 ### Manajemen Sesi
 
 #### WB-SESSION-01 — Token valid pada endpoint terproteksi
+- **ID Uji:** WB-SESSION-01
 - **Aspek Keamanan (RM1):** Manajemen Sesi
 - **Lokasi Kode:** `../backend/src/middlewares/auth.middleware.js` (`authenticate`); `src/core/services/jwtService.ts`; `src/core/services/ApiService.ts`
 - **Jenis Eksekusi:** Dijalankan oleh AI (Sebagian) & Perlu Uji Manual
@@ -77,6 +81,7 @@ Status **Menunggu Uji Manual** berarti alur perlu diuji dengan API, akun, atau l
 - **Bukti Teknis & Catatan:** Middleware memverifikasi JWT lalu mencari pengguna berdasarkan `payload.sub`; frontend menyimpan token pada localStorage dan memasang Authorization pada request yang diproteksi.
 
 #### WB-SESSION-02 — Tanpa token, token cacat, atau token kedaluwarsa
+- **ID Uji:** WB-SESSION-02
 - **Aspek Keamanan (RM1):** Manajemen Sesi
 - **Lokasi Kode:** `../backend/src/middlewares/auth.middleware.js` (`authenticate`); `../backend/src/utils/jwt.js`
 - **Jenis Eksekusi:** Dijalankan oleh AI (Sebagian) & Perlu Uji Manual
@@ -87,6 +92,7 @@ Status **Menunggu Uji Manual** berarti alur perlu diuji dengan API, akun, atau l
 - **Bukti Teknis & Catatan:** `verifyAccessToken` membatasi algoritma dan issuer; penanganan exception verifikasi mengembalikan unauthorized.
 
 #### WB-SESSION-03 — Replay token setelah logout
+- **ID Uji:** WB-SESSION-03
 - **Aspek Keamanan (RM1):** Manajemen Sesi
 - **Lokasi Kode:** `src/core/auth/authStores.ts` (`clearAuth`, `logout`); `../backend/src/middlewares/auth.middleware.js` (`authenticate`)
 - **Jenis Eksekusi:** Dijalankan oleh AI (Sebagian) & Perlu Uji Manual
@@ -99,6 +105,7 @@ Status **Menunggu Uji Manual** berarti alur perlu diuji dengan API, akun, atau l
 ### Otorisasi Akses Unduhan
 
 #### WB-DL-01 — Buyer pemilik order lunas mengunduh font dan EULA
+- **ID Uji:** WB-DL-01
 - **Aspek Keamanan (RM1):** Otorisasi Akses Unduhan
 - **Lokasi Kode:** `../backend/src/routes/font.routes.js`; `../backend/src/services/font.service.js` (`getFamilyFile`); seluruh `../backend/src/routes`
 - **Jenis Eksekusi:** Dijalankan oleh AI (Sebagian) & Perlu Uji Manual
@@ -109,6 +116,7 @@ Status **Menunggu Uji Manual** berarti alur perlu diuji dengan API, akun, atau l
 - **Bukti Teknis & Catatan:** Route `GET /fonts/:id/families/:index/file` mensyaratkan `authorize('admin', 'creator')`; `getFamilyFile` membatasi creator ke font miliknya. Tidak ditemukan pemeriksaan order lunas untuk Buyer.
 
 #### WB-DL-02 — Creator/admin mengakses file milik pihak lain
+- **ID Uji:** WB-DL-02
 - **Aspek Keamanan (RM1):** Otorisasi Akses Unduhan
 - **Lokasi Kode:** `../backend/src/routes/font.routes.js` (route family file); `../backend/src/services/font.service.js` (`getFamilyFile`)
 - **Jenis Eksekusi:** Dijalankan oleh AI (Sebagian) & Perlu Uji Manual
@@ -121,6 +129,7 @@ Status **Menunggu Uji Manual** berarti alur perlu diuji dengan API, akun, atau l
 ### Validasi Unggahan Berkas Font
 
 #### WB-UPLOAD-01 — Berkas font valid TTF, OTF, dan WOFF
+- **ID Uji:** WB-UPLOAD-01
 - **Aspek Keamanan (RM1):** Validasi Unggahan Berkas Font
 - **Lokasi Kode:** `../backend/src/middlewares/fontUpload.middleware.js`; `../backend/src/services/font.service.js` (`validateFontFile`, `create`); `src/views/CreatorFontsView.vue`
 - **Jenis Eksekusi:** Dijalankan oleh AI (Sebagian) & Perlu Uji Manual
@@ -131,6 +140,7 @@ Status **Menunggu Uji Manual** berarti alur perlu diuji dengan API, akun, atau l
 - **Bukti Teknis & Catatan:** Uji file riil ke storage uji, verifikasi state draft, lalu pastikan file tidak tersedia pada katalog publik sebelum admin menyetujui.
 
 #### WB-UPLOAD-02 — Ekstensi palsu, format terlarang, atau signature salah
+- **ID Uji:** WB-UPLOAD-02
 - **Aspek Keamanan (RM1):** Validasi Unggahan Berkas Font
 - **Lokasi Kode:** `../backend/src/middlewares/fontUpload.middleware.js` (`fileFilter`); `../backend/src/services/font.service.js` (`validateFontFile`)
 - **Jenis Eksekusi:** Dijalankan oleh AI (Sebagian) & Perlu Uji Manual
@@ -141,6 +151,7 @@ Status **Menunggu Uji Manual** berarti alur perlu diuji dengan API, akun, atau l
 - **Bukti Teknis & Catatan:** Upload memakai nama penyimpanan acak dan file permissions terbatas. Jalankan request multipart pada storage uji, lalu periksa file invalid tidak tertinggal.
 
 #### WB-UPLOAD-03 — Berkas rusak yang meniru signature valid dan batas ukuran
+- **ID Uji:** WB-UPLOAD-03
 - **Aspek Keamanan (RM1):** Validasi Unggahan Berkas Font
 - **Lokasi Kode:** `../backend/src/middlewares/fontUpload.middleware.js` (`limits`); `../backend/src/services/font.service.js` (`validateFontFile`)
 - **Jenis Eksekusi:** Dijalankan oleh AI (Sebagian) & Perlu Uji Manual
@@ -153,6 +164,7 @@ Status **Menunggu Uji Manual** berarti alur perlu diuji dengan API, akun, atau l
 ### Pencegahan IDOR
 
 #### WB-IDOR-01 — Akses order, koleksi, atau data unduhan milik Buyer lain
+- **ID Uji:** WB-IDOR-01
 - **Aspek Keamanan (RM1):** Pencegahan IDOR
 - **Lokasi Kode:** `../backend/src/services/order.service.js` (`getOrderForUser`, `listOrdersForUser`); `../backend/src/services/collection.service.js`; `../backend/src/controllers/order.controller.js`
 - **Jenis Eksekusi:** Dijalankan oleh AI (Sebagian) & Perlu Uji Manual
@@ -163,6 +175,7 @@ Status **Menunggu Uji Manual** berarti alur perlu diuji dengan API, akun, atau l
 - **Bukti Teknis & Catatan:** Gunakan dua akun Buyer uji dan bandingkan ID order/koleksi; jangan mengandalkan pengamanan frontend.
 
 #### WB-IDOR-02 — Mengubah atau membaca draf Creator lain
+- **ID Uji:** WB-IDOR-02
 - **Aspek Keamanan (RM1):** Pencegahan IDOR
 - **Lokasi Kode:** `../backend/src/services/font.service.js` (`update`, `submitForReview`, `getFamilyFile`); `../backend/src/routes/font.routes.js`
 - **Jenis Eksekusi:** Dijalankan oleh AI (Sebagian) & Perlu Uji Manual
@@ -173,6 +186,7 @@ Status **Menunggu Uji Manual** berarti alur perlu diuji dengan API, akun, atau l
 - **Bukti Teknis & Catatan:** Periksa bahwa respons tidak mengungkap apakah ID pihak lain ada (prefer 404 generik).
 
 #### WB-IDOR-03 — Buyer memanggil fungsi khusus Creator/Admin
+- **ID Uji:** WB-IDOR-03
 - **Aspek Keamanan (RM1):** Pencegahan IDOR
 - **Lokasi Kode:** `../backend/src/middlewares/auth.middleware.js` (`authorize`); `../backend/src/routes/font.routes.js`; `../backend/src/routes/admin.routes.js`
 - **Jenis Eksekusi:** Dijalankan oleh AI (Sebagian) & Perlu Uji Manual
@@ -185,6 +199,7 @@ Status **Menunggu Uji Manual** berarti alur perlu diuji dengan API, akun, atau l
 ### Verifikasi Webhook
 
 #### WB-WH-01 — Signature kosong, salah, atau timestamp di luar toleransi
+- **ID Uji:** WB-WH-01
 - **Aspek Keamanan (RM1):** Verifikasi Webhook
 - **Lokasi Kode:** `../backend/src/middlewares/webhookSignature.middleware.js`; `../backend/src/app.js` (raw body); `../backend/src/routes/webhook.routes.js`
 - **Jenis Eksekusi:** Dijalankan oleh AI (Sebagian) & Perlu Uji Manual
@@ -195,6 +210,7 @@ Status **Menunggu Uji Manual** berarti alur perlu diuji dengan API, akun, atau l
 - **Bukti Teknis & Catatan:** Format yang diimplementasikan adalah `X-Webhook-Timestamp` dan `X-Webhook-Signature` atas `timestamp.rawBody`. Pastikan format ini benar-benar adapter gateway yang digunakan; jangan menganggapnya otomatis setara signature native Midtrans.
 
 #### WB-WH-02 — Reference tidak dikenal dan status pending/failed/expired
+- **ID Uji:** WB-WH-02
 - **Aspek Keamanan (RM1):** Verifikasi Webhook
 - **Lokasi Kode:** `../backend/src/validations/index.js` (`payment.webhook`); `../backend/src/services/payment.service.js` (`handleWebhook`)
 - **Jenis Eksekusi:** Dijalankan oleh AI (Sebagian) & Perlu Uji Manual
@@ -205,6 +221,7 @@ Status **Menunggu Uji Manual** berarti alur perlu diuji dengan API, akun, atau l
 - **Bukti Teknis & Catatan:** Pastikan pula tidak ada `FontLibrary` baru pada status pending/failed/expired.
 
 #### WB-WH-03 — Order ID atau nominal tidak cocok
+- **ID Uji:** WB-WH-03
 - **Aspek Keamanan (RM1):** Verifikasi Webhook
 - **Lokasi Kode:** `../backend/src/validations/index.js` (`payment.webhook`); `../backend/src/services/payment.service.js` (`handleWebhook`, `fulfillOrder`)
 - **Jenis Eksekusi:** Dijalankan oleh AI (Sebagian) & Perlu Uji Manual
@@ -215,6 +232,7 @@ Status **Menunggu Uji Manual** berarti alur perlu diuji dengan API, akun, atau l
 - **Bukti Teknis & Catatan:** Webhook sukses yang lolos signature dan menemukan reference dapat mencapai `fulfillOrder`; service mengabaikan nominal. Konfirmasi payload Midtrans sandbox dan tambahkan verifikasi gross amount/reference/order sebelum mengaktifkan fulfillment.
 
 #### WB-WH-04 — Webhook sukses valid dan QRIS MPM Dinamis
+- **ID Uji:** WB-WH-04
 - **Aspek Keamanan (RM1):** Verifikasi Webhook
 - **Lokasi Kode:** `../backend/src/services/payment.service.js` (`handleWebhook`, `fulfillOrder`); `../backend/src/routes/payment.routes.js`; `src/views/auth/PaymentConfirmation.vue`
 - **Jenis Eksekusi:** Perlu Uji Manual
@@ -227,6 +245,7 @@ Status **Menunggu Uji Manual** berarti alur perlu diuji dengan API, akun, atau l
 ### Rate Limiting
 
 #### WB-RATE-01 — Percobaan login berulang
+- **ID Uji:** WB-RATE-01
 - **Aspek Keamanan (RM1):** Rate Limiting
 - **Lokasi Kode:** `../backend/src/middlewares/rateLimit.middleware.js` (`authLimiter`); `../backend/src/routes/auth.routes.js`
 - **Jenis Eksekusi:** Dijalankan oleh AI (Sebagian) & Perlu Uji Manual
@@ -237,6 +256,7 @@ Status **Menunggu Uji Manual** berarti alur perlu diuji dengan API, akun, atau l
 - **Bukti Teknis & Catatan:** Verifikasi header rate-limit dan respons 429, lalu ulangi dari IP berbeda. Pastikan perilaku proxy/IP sesuai deployment.
 
 #### WB-RATE-02 — Upload, checkout, dan webhook berulang
+- **ID Uji:** WB-RATE-02
 - **Aspek Keamanan (RM1):** Rate Limiting
 - **Lokasi Kode:** `../backend/src/middlewares/rateLimit.middleware.js`; `../backend/src/routes/font.routes.js`; `../backend/src/routes/payment.routes.js`; `../backend/src/routes/webhook.routes.js`
 - **Jenis Eksekusi:** Dijalankan oleh AI (Sebagian) & Perlu Uji Manual
