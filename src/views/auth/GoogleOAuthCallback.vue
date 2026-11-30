@@ -10,7 +10,8 @@ const authStore = useAuthStore();
 const errorMessage = ref("");
 
 onMounted(async () => {
-    const token = route.query.token;
+    const hash = route.hash.startsWith("#") ? route.hash.slice(1) : route.hash;
+    const code = new URLSearchParams(hash).get("code");
     const redirect = route.query.redirect;
 
     await router.replace({
@@ -18,13 +19,13 @@ onMounted(async () => {
         query: typeof redirect === "string" ? { redirect } : {},
     });
 
-    if (typeof token !== "string" || !token.trim()) {
-        errorMessage.value = "Google tidak mengembalikan token login yang valid.";
+    if (!code?.trim()) {
+        errorMessage.value = "Google tidak mengembalikan kode login yang valid.";
         return;
     }
 
     try {
-        await authStore.completeGoogleLogin(token);
+        await authStore.completeGoogleLogin(code);
     } catch (error) {
         errorMessage.value = readErrorResponse(
             error,

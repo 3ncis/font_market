@@ -156,27 +156,9 @@ export const useAuthStore = defineStore("auth", {
             return this.applyAuth(result);
         },
 
-        async completeGoogleLogin(token: string) {
-            const normalizedToken = token.trim();
-            if (!normalizedToken) {
-                throw new TypeError("Google OAuth did not return a valid token.");
-            }
-
-            JwtService.saveToken(normalizedToken);
-            this.token = normalizedToken;
-
-            try {
-                const user = await this.loadCurrentUser();
-                if (!user) {
-                    throw new TypeError("Google OAuth did not return a user profile.");
-                }
-
-                redirectAuthenticatedUser(user);
-                return user;
-            } catch (error) {
-                this.clearAuth();
-                throw error;
-            }
+        async completeGoogleLogin(code: string) {
+            const result: unknown = await AuthApi.exchangeGoogleLoginCode(code);
+            return this.applyAuth(result);
         },
 
         async loadCurrentUser(): Promise<PublicUser | null> {

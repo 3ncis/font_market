@@ -30,6 +30,28 @@ class ApiAuth {
             ApiEndpoints.googleLogin,
             { credential },
         );
+        const result: unknown = readSuccessResponse(response);
+        if (
+            typeof result !== "object" ||
+            result === null ||
+            !("code" in result) ||
+            typeof result.code !== "string"
+        ) {
+            throw new TypeError("The Google sign-in API did not return a login code.");
+        }
+
+        return this.exchangeGoogleLoginCode(result.code);
+    }
+
+    async exchangeGoogleLoginCode(code: string): Promise<unknown> {
+        if (!/^[a-f\d]{64}$/i.test(code)) {
+            throw new TypeError("A valid Google login code is required.");
+        }
+
+        const response = await ApiServices.post(
+            ApiEndpoints.googleLoginCodeExchange,
+            { code },
+        );
         return readSuccessResponse(response);
     }
 

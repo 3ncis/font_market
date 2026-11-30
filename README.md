@@ -34,7 +34,9 @@ npm install
 Set `VITE_GOOGLE_CLIENT_ID` to the Google OAuth web client ID used by the backend's
 `GOOGLE_CLIENT_ID`. Add the frontend origin to that OAuth client's authorized
 JavaScript origins. Google sign-in does not require `VITE_API_KEY`; other API
-requests continue to use it when configured.
+requests continue to use it when configured. Google sign-in exchanges a
+short-lived, single-use code for an access token; callback URLs carry the code
+in the URL fragment rather than a bearer token in the query string.
 
 ### Compile and Hot-Reload for Development
 

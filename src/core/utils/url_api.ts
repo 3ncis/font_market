@@ -34,6 +34,7 @@ export const ApiEndpoints = {
     register: "/auth/register",
     login: "/auth/login",
     googleLogin: "/auth/login/google",
+    googleLoginCodeExchange: "/auth/login/google/exchange",
     currentUser: "/auth/me",
     adminUsers: "/admin/users",
     adminUserStatus: (userId: string) =>

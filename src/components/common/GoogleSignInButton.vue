@@ -20,28 +20,27 @@ function loadGoogleIdentityServices(): Promise<void> {
         return Promise.resolve();
     }
 
-    if (!googleIdentityServicesPromise) {
-        googleIdentityServicesPromise = new Promise((resolve, reject) => {
-            const script = document.createElement("script");
-            script.src = "https://accounts.google.com/gsi/client";
-            script.async = true;
-            script.defer = true;
-            script.onload = () => {
-                if (window.google?.accounts.id) {
-                    resolve();
-                } else {
-                    reject(new Error("Google Identity Services gagal dimuat."));
-                }
-            };
-            script.onerror = () => reject(new Error("Google Identity Services gagal dimuat."));
-            document.head.append(script);
-        }).catch((error: unknown) => {
-            googleIdentityServicesPromise = null;
-            throw error;
-        });
-    }
+    const promise = new Promise<void>((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "https://accounts.google.com/gsi/client";
+        script.async = true;
+        script.defer = true;
+        script.onload = () => {
+            if (window.google?.accounts.id) {
+                resolve();
+            } else {
+                reject(new Error("Google Identity Services gagal dimuat."));
+            }
+        };
+        script.onerror = () => reject(new Error("Google Identity Services gagal dimuat."));
+        document.head.append(script);
+    }).catch((error: unknown) => {
+        googleIdentityServicesPromise = null;
+        throw error;
+    });
+    googleIdentityServicesPromise = promise;
 
-    return googleIdentityServicesPromise;
+    return promise;
 }
 
 async function submitGoogleCredential(credential: string) {

@@ -444,7 +444,7 @@ onMounted(() => void loadData());
                                     {{ family.existingName ? `File saat ini: ${family.existingName}` : "File font" }}
                                     <input
                                         type="file"
-                                        accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2"
+                                        accept=".ttf,.otf,.woff,font/ttf,font/otf,font/woff"
                                         :required="!editingFontId"
                                         class="block w-full text-xs text-[#68686C] file:mr-3 file:rounded file:border-0 file:bg-[#F1F1F0] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[#121214]"
                                         @change="setFamilyFile(index, $event)"
