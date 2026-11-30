@@ -23,10 +23,10 @@
 | # | Severity | File | Lines | Vulnerability | Confidence |
 |---|----------|------|-------|---------------|------------|
 | 1 | 🟡 MEDIUM | `src/views/auth/GoogleOAuthCallback.vue` | 13-27 (sebelum perbaikan) | Bearer token Google berada di query URL sebelum dibersihkan; mitigasi diterapkan dengan kode singkat sekali pakai di fragment dan penukaran POST. | 9/10 |
-| 2 | 🟡 MEDIUM | `../backend/src/services/payment.service.js` | 76-185 | Status sukses webhook memicu pemenuhan order tanpa membandingkan nominal pembayaran dengan total order. Dampak praktis belum dipastikan karena kontrak gateway dan mekanisme signature bukan alur Midtrans yang terverifikasi. | 8/10 |
+| 2 | 🟡 MEDIUM | `../backend/src/services/payment.service.js` | 76-185 | Sebelum perbaikan, status sukses webhook memicu pemenuhan order tanpa membandingkan nominal. Kini `amount` wajib dan dibandingkan dengan total order; kesesuaian adapter terhadap payload Midtrans tetap perlu diuji manual. | 8/10 |
 | 3 | ⚪ LOW | `src/core/auth/authStores.ts`; `../backend/src/middlewares/auth.middleware.js` | `logout`; `authenticate` | Logout hanya menghapus token sisi klien; token yang telah disalin tidak dicabut dan tetap lolos verifikasi sampai kedaluwarsa. | 9/10 |
 
-Temuan #1 telah diperbaiki dalam perubahan ini. Temuan #2 dan #3 belum diubah: validasi nominal membutuhkan kontrak payload gateway yang benar; strategi pencabutan sesi perlu keputusan apakah logout hanya mencabut sesi perangkat ini atau seluruh sesi akun.
+Temuan #1 dan validasi nominal pada #2 telah diperbaiki. Keselarasan adapter webhook terhadap payload/signature Midtrans tetap menunggu uji manual. Temuan #3 belum diubah: strategi pencabutan sesi perlu keputusan apakah logout hanya mencabut sesi perangkat ini atau seluruh sesi akun.
 
 ## Skenario dan Hasil
 
@@ -227,9 +227,9 @@ Status **Menunggu Uji Manual** berarti alur perlu diuji dengan API, akun, atau l
 - **Jenis Eksekusi:** Dijalankan oleh AI (Sebagian) & Perlu Uji Manual
 - **Skenario & Input Uji:** Notifikasi signed dengan reference yang benar tetapi order/nominal pembayaran tidak cocok atau nominal di bawah total.
 - **Hasil yang Diharapkan:** Ketidakcocokan order dan nominal menolak fulfillment serta tidak memberikan hak unduh.
-- **Hasil Aktual:** Schema memerlukan `reference_number` dan `status`, tetapi tidak memerlukan nominal; service tidak membandingkan nominal notifikasi dengan `Order.total` sebelum fulfillment. Pengiriman webhook signed dengan mismatch belum dapat diuji karena kontrak gateway dan database uji tidak tersedia.
-- **Status:** Gagal
-- **Bukti Teknis & Catatan:** Webhook sukses yang lolos signature dan menemukan reference dapat mencapai `fulfillOrder`; service mengabaikan nominal. Konfirmasi payload Midtrans sandbox dan tambahkan verifikasi gross amount/reference/order sebelum mengaktifkan fulfillment.
+- **Hasil Aktual:** Mock backend lulus: amount hilang ditolak validasi; amount mismatch ditolak sebelum payment/order update atau fulfillment; amount yang sama dengan order total melanjutkan fulfillment. Webhook signed end-to-end belum diuji.
+- **Status:** Menunggu Uji Manual
+- **Bukti Teknis & Catatan:** `amount` kini wajib pada schema, lalu service membandingkan amount dalam satuan sen dengan `Order.total` sebelum memproses status atau fulfillment; helper uji admin memberikan total order yang tersimpan. Adapter Midtrans harus memetakan nominal gateway ke `amount`; jalankan uji QRIS sandbox untuk memastikan nilai tersebut benar.
 
 #### WB-WH-04 — Webhook sukses valid dan QRIS MPM Dinamis
 - **ID Uji:** WB-WH-04
@@ -278,7 +278,7 @@ Status **Menunggu Uji Manual** berarti alur perlu diuji dengan API, akun, atau l
 ## Validasi yang Dijalankan
 
 - `npm run build` pada frontend: **Lulus** (vue-tsc dan Vite production build).
-- Mock Node.js pada service auth backend: **Lulus** untuk issuance/hash/TTL/validation/single-use/replay rejection.
+- Mock Node.js pada service auth dan payment backend: **Lulus** untuk issuance/hash/TTL/validation/single-use/replay rejection serta amount mismatch ditolak sebelum fulfillment.
 - `node --check` pada file JavaScript backend yang diubah: **Lulus**.
 - `git diff --check` pada kedua repository: **Lulus**.
 - Uji live Google, MongoDB, Midtrans, akun role, upload berkas HTTP, dan rate-limit HTTP: **Belum dijalankan**, mengikuti batasan akses yang dijelaskan pada skenario.
