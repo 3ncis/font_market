@@ -17,6 +17,7 @@ ApiService.interceptors.request.use((config) => {
     const requestPath = config.url?.split("?")[0];
     const requiresAuthentication =
         requestPath === ApiEndpoints.currentUser ||
+        requestPath === ApiEndpoints.registerCreator ||
         requestPath === ApiEndpoints.designerRequests ||
         requestPath === ApiEndpoints.myDesignerRequest ||
         requestPath === ApiEndpoints.fonts && config.method?.toLowerCase() === "post" ||

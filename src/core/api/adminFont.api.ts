@@ -81,6 +81,17 @@ class AdminFontApi {
         link.click();
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
+
+    async previewFamily(fontId: string, index: number): Promise<Blob> {
+        const response = await ApiServices.get(
+            ApiEndpoints.fontReviewFamilyPreview(fontId, index),
+            { responseType: "blob" },
+        );
+        if (!(response.data instanceof Blob)) {
+            throw new TypeError("The font preview API did not return a font file.");
+        }
+        return response.data;
+    }
 }
 
 export default new AdminFontApi();

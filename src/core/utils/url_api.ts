@@ -61,6 +61,8 @@ export const ApiEndpoints = {
     fontReviewQueue: "/fonts/review-queue",
     fontReviewDetail: (id: string) =>
         `/fonts/review-queue/${encodeURIComponent(id)}`,
+    fontReviewFamilyPreview: (id: string, index: number) =>
+        `/fonts/review-queue/${encodeURIComponent(id)}/families/${index}/preview`,
     submitFont: (id: string) => `/fonts/${encodeURIComponent(id)}/submit`,
     reviewFont: (id: string) => `/fonts/${encodeURIComponent(id)}/review`,
     fontFamilyFile: (id: string, index: number) =>

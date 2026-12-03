@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from "vue";
+import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import AdminConfirmModal from "@/components/admin/AdminConfirmModal.vue";
 import AdminPagination from "@/components/admin/AdminPagination.vue";
@@ -26,7 +26,11 @@ const total = ref(0);
 const isLoading = ref(false);
 const isDetailLoading = ref(false);
 const isSubmitting = ref(false);
-const downloadingFamily = ref<number | null>(null);
+const previewingFamily = ref<number | null>(null);
+const previewFontNames = ref<Record<number, string>>({});
+const expandedCharacterFamily = ref<number | null>(null);
+const characterPages = ref<Record<number, number>>({});
+const previewFontFaces = new Map<number, FontFace>();
 const hasError = ref(false);
 const errorMessage = ref("");
 const note = ref("");
@@ -85,6 +89,93 @@ function getCreator(font: CreatorFont) {
     return "—";
 }
 
+function clearFontPreviews() {
+    for (const fontFace of previewFontFaces.values()) {
+        document.fonts.delete(fontFace);
+    }
+    previewFontFaces.clear();
+    previewFontNames.value = {};
+}
+
+function closeFont() {
+    clearFontPreviews();
+    selectedFont.value = null;
+    expandedCharacterFamily.value = null;
+    characterPages.value = {};
+}
+
+function characterPageCount(font: CreatorFont, index: number) {
+    const count = font.font_families[index]?.metadata?.codepoint_count ?? 0;
+    return Math.max(1, Math.ceil(count / 96));
+}
+
+function characterPageItems(font: CreatorFont, index: number) {
+    const ranges = font.font_families[index]?.metadata?.codepoint_ranges ?? [];
+    const pageIndex = characterPages.value[index] ?? 0;
+    let remainingToSkip = pageIndex * 96;
+    const codepoints: number[] = [];
+    for (const range of ranges) {
+        const rangeLength = range.end - range.start + 1;
+        if (remainingToSkip >= rangeLength) {
+            remainingToSkip -= rangeLength;
+            continue;
+        }
+        for (
+            let codepoint = range.start + remainingToSkip;
+            codepoint <= range.end && codepoints.length < 96;
+            codepoint += 1
+        ) {
+            codepoints.push(codepoint);
+        }
+        remainingToSkip = 0;
+        if (codepoints.length === 96) break;
+    }
+    return codepoints;
+}
+
+function setCharacterPage(index: number, pageIndex: number) {
+    characterPages.value = { ...characterPages.value, [index]: pageIndex };
+}
+
+function toggleCharacterFamily(font: CreatorFont, index: number) {
+    if (expandedCharacterFamily.value === index) {
+        expandedCharacterFamily.value = null;
+        return;
+    }
+    expandedCharacterFamily.value = index;
+    void previewFamily(font, index);
+}
+
+function formatCodepoint(codepoint: number) {
+    return `U+${codepoint.toString(16).toUpperCase().padStart(4, "0")}`;
+}
+
+async function previewFamily(font: CreatorFont, index: number) {
+    if (previewFontNames.value[index] || previewingFamily.value !== null) return;
+    previewingFamily.value = index;
+    try {
+        const blob = await AdminFontApi.previewFamily(font.id, index);
+        const familyName = `AdminFontPreview${index}`;
+        const fontFace = new FontFace(familyName, await blob.arrayBuffer());
+        await fontFace.load();
+        if (selectedFont.value?.id !== font.id) return;
+        document.fonts.add(fontFace);
+        previewFontFaces.set(index, fontFace);
+        previewFontNames.value = {
+            ...previewFontNames.value,
+            [index]: familyName,
+        };
+    } catch (error) {
+        if (redirectForAuthorizationError(getApiErrorStatus(error))) return;
+        showToast(
+            getUserFacingApiError(error, "Pratinjau font gagal dimuat."),
+            "error",
+        );
+    } finally {
+        previewingFamily.value = null;
+    }
+}
+
 async function loadFonts() {
     isLoading.value = true;
     hasError.value = false;
@@ -96,7 +187,7 @@ async function loadFonts() {
         totalPages.value = result.meta.total_pages;
         page.value = result.meta.page;
         if (selectedFont.value && !result.items.some((font) => font.id === selectedFont.value?.id)) {
-            selectedFont.value = null;
+            closeFont();
         }
     } catch (error) {
         if (redirectForAuthorizationError(getApiErrorStatus(error))) return;
@@ -111,6 +202,9 @@ async function loadFonts() {
 }
 
 async function openFont(font: CreatorFont) {
+    clearFontPreviews();
+    expandedCharacterFamily.value = null;
+    characterPages.value = {};
     selectedFont.value = font;
     isDetailLoading.value = true;
     try {
@@ -159,7 +253,7 @@ async function submitReview() {
                   ? "Pengajuan font ditolak."
                   : "Revisi font berhasil diminta.",
         );
-        selectedFont.value = null;
+        closeFont();
         closeReview();
         await loadFonts();
     } catch (error) {
@@ -173,29 +267,13 @@ async function submitReview() {
     }
 }
 
-async function downloadFamily(font: CreatorFont, index: number) {
-    const family = font.font_families[index];
-    if (!family || downloadingFamily.value !== null) return;
-    downloadingFamily.value = index;
-    try {
-        await AdminFontApi.downloadFamily(font.id, index, family.original_name);
-    } catch (error) {
-        if (redirectForAuthorizationError(getApiErrorStatus(error))) return;
-        showToast(
-            getUserFacingApiError(error, "File family font gagal diunduh."),
-            "error",
-        );
-    } finally {
-        downloadingFamily.value = null;
-    }
-}
-
 function statusTone(status: string) {
     if (status === "approved") return "success" as const;
     if (status === "rejected") return "danger" as const;
     return "warning" as const;
 }
 
+onBeforeUnmount(clearFontPreviews);
 watch(page, () => void loadFonts());
 onMounted(() => void loadFonts());
 </script>
@@ -276,7 +354,7 @@ onMounted(() => void loadFonts());
                                 {{ selectedFont.name }}
                             </h2>
                         </div>
-                        <button type="button" class="text-sm text-[#68686C] underline" @click="selectedFont = null">
+                        <button type="button" class="text-sm text-[#68686C] underline" @click="closeFont">
                             Tutup
                         </button>
                     </div>
@@ -318,24 +396,135 @@ onMounted(() => void loadFonts());
                             <div
                                 v-for="(family, index) in selectedFont.font_families"
                                 :key="`${family.name}-${family.original_name}`"
-                                class="flex flex-wrap items-center justify-between gap-3 rounded border border-[#E2E2E4] p-3"
+                                class="rounded border border-[#E2E2E4] p-3"
                             >
-                                <div class="min-w-0">
-                                    <p class="text-sm font-semibold text-[#121214]">{{ family.name }}</p>
-                                    <p class="mt-1 break-all text-xs text-[#68686C]">
-                                        {{ family.original_name }} · {{ family.format.toUpperCase() }} · {{ formatBytes(family.size) }}
-                                    </p>
+                                <div class="flex flex-wrap items-center justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <p class="text-sm font-semibold text-[#121214]">{{ family.name }}</p>
+                                        <p class="mt-1 break-all text-xs text-[#68686C]">
+                                            {{ family.original_name }} · {{ family.format.toUpperCase() }} · {{ formatBytes(family.size) }}
+                                        </p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        class="text-xs font-semibold text-[#28633B] underline disabled:opacity-50"
+                                        :disabled="previewingFamily !== null"
+                                        @click="previewFamily(selectedFont, index)"
+                                    >
+                                        {{ previewingFamily === index
+                                            ? "Memuat pratinjau..."
+                                            : previewFontNames[index]
+                                              ? "Pratinjau dimuat"
+                                              : "Muat pratinjau font" }}
+                                    </button>
                                 </div>
-                                <button
-                                    type="button"
-                                    class="text-xs font-semibold text-[#D35230] underline disabled:opacity-50"
-                                    :disabled="downloadingFamily !== null"
-                                    @click="downloadFamily(selectedFont, index)"
-                                >
-                                    {{ downloadingFamily === index ? "Mengunduh..." : "Unduh untuk periksa" }}
-                                </button>
+                                <div v-if="family.metadata" class="rounded bg-[#FAF8F5] p-3">
+                                    <dl class="grid gap-3 text-xs sm:grid-cols-2">
+                                        <div>
+                                            <dt class="text-[#8F897F]">Family terdeteksi</dt>
+                                            <dd class="mt-1 font-medium text-[#121214]">{{ family.metadata.family }}</dd>
+                                        </div>
+                                        <div>
+                                            <dt class="text-[#8F897F]">Style / weight</dt>
+                                            <dd class="mt-1 font-medium text-[#121214]">
+                                                {{ family.metadata.style }} · {{ family.metadata.weight ?? "Tidak dicantumkan" }}
+                                            </dd>
+                                        </div>
+                                        <div>
+                                            <dt class="text-[#8F897F]">Jumlah glyph</dt>
+                                            <dd class="mt-1 font-medium text-[#121214]">{{ family.metadata.glyph_count }}</dd>
+                                        </div>
+                                        <div>
+                                            <dt class="text-[#8F897F]">Designer</dt>
+                                            <dd class="mt-1 font-medium text-[#121214]">{{ family.metadata.designer || "Tidak dicantumkan" }}</dd>
+                                        </div>
+                                        <div class="sm:col-span-2">
+                                            <dt class="text-[#8F897F]">Copyright</dt>
+                                            <dd class="mt-1 break-words font-medium text-[#121214]">{{ family.metadata.copyright || "Tidak dicantumkan" }}</dd>
+                                        </div>
+                                        <div class="sm:col-span-2">
+                                            <dt class="text-[#8F897F]">Fitur OpenType</dt>
+                                            <dd class="mt-1 break-words font-mono text-[#121214]">
+                                                {{ family.metadata.features.join(", ") || "Tidak ditemukan" }}
+                                            </dd>
+                                        </div>
+                                    </dl>
+                                    <div class="mt-4 border-t border-[#E2E2E4] pt-3">
+                                        <div class="flex flex-wrap items-center justify-between gap-2">
+                                            <p class="text-xs font-semibold text-[#121214]">
+                                                Set karakter · {{ family.metadata.codepoint_count }} codepoint
+                                            </p>
+                                            <button
+                                                type="button"
+                                                class="text-xs font-semibold text-[#28633B] underline"
+                                                @click="toggleCharacterFamily(selectedFont, index)"
+                                            >
+                                                {{ expandedCharacterFamily === index ? "Sembunyikan karakter" : "Tampilkan karakter" }}
+                                            </button>
+                                        </div>
+                                        <div
+                                            v-if="expandedCharacterFamily === index"
+                                            class="mt-3"
+                                        >
+                                            <div
+                                                v-if="family.metadata.codepoint_count"
+                                                class="grid grid-cols-6 gap-1.5 sm:grid-cols-8"
+                                            >
+                                                <div
+                                                    v-for="codepoint in characterPageItems(selectedFont, index)"
+                                                    :key="codepoint"
+                                                    class="min-w-0 rounded border border-[#E2E2E4] bg-white px-1 py-2 text-center"
+                                                    :style="previewFontNames[index]
+                                                        ? { fontFamily: previewFontNames[index] }
+                                                        : undefined"
+                                                    :title="formatCodepoint(codepoint)"
+                                                >
+                                                    <div class="truncate text-lg leading-6">
+                                                        {{ String.fromCodePoint(codepoint) }}
+                                                    </div>
+                                                    <div class="mt-1 truncate font-mono text-[9px] text-[#68686C]">
+                                                        {{ formatCodepoint(codepoint) }}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <p v-else class="text-xs text-[#68686C]">
+                                                Font tidak memiliki pemetaan karakter Unicode yang dapat ditampilkan.
+                                            </p>
+                                            <div
+                                                v-if="characterPageCount(selectedFont, index) > 1"
+                                                class="mt-3 flex items-center justify-between text-xs"
+                                            >
+                                                <button
+                                                    type="button"
+                                                    class="underline disabled:opacity-40"
+                                                    :disabled="(characterPages[index] ?? 0) === 0"
+                                                    @click="setCharacterPage(index, (characterPages[index] ?? 0) - 1)"
+                                                >
+                                                    Sebelumnya
+                                                </button>
+                                                <span class="text-[#68686C]">
+                                                    {{ (characterPages[index] ?? 0) + 1 }} / {{ characterPageCount(selectedFont, index) }}
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    class="underline disabled:opacity-40"
+                                                    :disabled="(characterPages[index] ?? 0) + 1 >= characterPageCount(selectedFont, index)"
+                                                    @click="setCharacterPage(index, (characterPages[index] ?? 0) + 1)"
+                                                >
+                                                    Berikutnya
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <p v-else-if="family.inspection_error" class="rounded bg-[#FFF8F6] p-3 text-xs text-[#9A3D32]">
+                                    {{ family.inspection_error }}
+                                </p>
+                                <p v-else class="rounded bg-[#FFF5D9] p-3 text-xs text-[#745710]">
+                                    Metadata inspeksi tidak tersedia.
+                                </p>
                             </div>
-                        </div>
+                    </div>
                     </section>
                     <p v-if="selectedFont.review_note" class="mt-4 rounded border border-[#D9A49D] bg-[#FFF8F6] p-3 text-sm text-[#9A3D32]">
                         Catatan sebelumnya: {{ selectedFont.review_note }}

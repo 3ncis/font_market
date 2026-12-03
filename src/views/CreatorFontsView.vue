@@ -325,7 +325,7 @@ onMounted(() => void loadData());
                                 {{ editingFontId ? "Edit draft font" : "Unggah font baru" }}
                             </h2>
                             <p class="mt-1 text-sm leading-6 text-[#68686C]">
-                                Format yang diterima: TTF, OTF, WOFF, WOFF2. Maksimal 10 MB per file dan 8 family.
+                                Format yang diterima: TTF, OTF, WOFF. Maksimal 10 MB per file dan 8 family.
                             </p>
                         </div>
                         <button
