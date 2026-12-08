@@ -51,6 +51,12 @@ const routes = [
     meta: { title: 'Konfirmasi Pembayaran' }
   },
   {
+    path: '/orders',
+    name: 'pending-orders',
+    component: () => import('@/views/auth/PendingOrdersView.vue'),
+    meta: { title: 'Pembayaran Berjalan', requiresAuth: true },
+  },
+  {
     path: '/login',
     name: 'login',
     component: () => import('@/views/auth/login.vue'),

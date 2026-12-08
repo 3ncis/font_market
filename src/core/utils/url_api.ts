@@ -71,6 +71,7 @@ export const ApiEndpoints = {
     collectionFontById: (fontId: string) =>
         `/collections/${encodeURIComponent(fontId)}`,
     orderById: (id: string) => `/orders/${encodeURIComponent(id)}`,
+    pendingOrders: "/orders/pending",
     checkout: "/payments/checkout",
 } as const;
 

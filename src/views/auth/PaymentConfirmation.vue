@@ -11,6 +11,15 @@
             :order="transactionDetails"
         />
 
+        <!-- <div class="mx-auto -mt-10 w-full max-w-[1600px] px-4 pb-5 text-center sm:px-6 lg:px-20">
+            <RouterLink
+                :to="{ name: 'pending-orders' }"
+                class="font-['Geist'] text-sm font-semibold text-[#68686C] underline underline-offset-4 transition hover:text-[#121214]"
+            >
+                Lihat pembayaran yang sedang berjalan
+            </RouterLink>
+        </div> -->
+
         <div v-if="paymentPreview && !showPaymentModal && paymentStatus !== 'success'" class="mx-auto -mt-10 w-full max-w-[1600px] px-4 pb-16 text-center sm:px-6 lg:px-20">
             <button type="button"
                 class="font-['Geist'] text-sm font-semibold text-[#68686C] underline underline-offset-4 transition hover:text-[#121214]"
@@ -275,6 +284,7 @@
 
 <script>
 import AppLayout from '@/components/layout/applayout.vue';
+import { RouterLink } from 'vue-router';
 import { useCartStore } from '@/core/cart/cartStore';
 import { useAuthStore } from '@/core/auth/authStores';
 import { useCollectionStore } from '@/core/collection/collectionStore';
@@ -360,6 +370,7 @@ export default {
     components: {
         AppLayout,
         PaymentStatus,
+        RouterLink,
     },
 
     data() {
@@ -433,8 +444,67 @@ export default {
     methods: {
         async loadOrder() {
             this.loadError = '';
-            if (!this.paymentPreviewStore.pendingOrder) {
-                this.loadError = 'Data preview pembayaran tidak dapat dimuat. Kembali ke checkout dan coba lagi.';
+            const requestedOrderId = this.$route.query.orderId;
+            const savedOrder = this.paymentPreviewStore.pendingOrder;
+
+            if (requestedOrderId !== undefined) {
+                if (
+                    typeof requestedOrderId !== 'string' ||
+                    !objectIdPattern.test(requestedOrderId)
+                ) {
+                    this.loadError = 'ID pesanan tidak valid.';
+                    return;
+                }
+
+                if (savedOrder?.orderId !== requestedOrderId) {
+                    try {
+                        const order = await ApiOrder.getById(requestedOrderId);
+                        if (!isBackendOrder(order) || order.id !== requestedOrderId) {
+                            throw new TypeError('The order API returned an invalid order.');
+                        }
+                        const paymentMethod =
+                            order.payment.payment_method ?? order.payment_method;
+                        const expiredAt = getExpiryTimestamp(order);
+                        const fontIds = (Array.isArray(order.items) ? order.items : [])
+                            .map((item) => {
+                                const fontId = item?.font_id;
+                                return typeof fontId === 'string'
+                                    ? fontId
+                                    : fontId?.id ?? fontId?._id;
+                            })
+                            .filter(
+                                (fontId) =>
+                                    typeof fontId === 'string' &&
+                                    objectIdPattern.test(fontId),
+                            );
+
+                        if (
+                            !['bank_transfer', 'credit_card', 'e_wallet', 'qris'].includes(
+                                paymentMethod,
+                            ) ||
+                            !Number.isFinite(expiredAt) ||
+                            fontIds.length === 0
+                        ) {
+                            throw new TypeError('The order API returned incomplete payment data.');
+                        }
+
+                        this.paymentPreviewStore.clearPreview();
+                        this.paymentPreviewStore.setPendingOrder({
+                            orderId: order.id,
+                            paymentId: order.payment.id,
+                            expiredAt: new Date(expiredAt).toISOString(),
+                            paymentMethod,
+                            fontIds,
+                            serverTimeOffsetMs: 0,
+                        });
+                    } catch (error) {
+                        console.error('Gagal memuat order dari daftar pembayaran:', error);
+                        this.loadError = getOrderErrorMessage(error);
+                        return;
+                    }
+                }
+            } else if (!savedOrder) {
+                this.loadError = 'Tidak ada pembayaran yang dipilih. Buka daftar pembayaran berjalan untuk memilih order.';
                 return;
             }
 

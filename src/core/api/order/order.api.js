@@ -11,6 +11,11 @@ class ApiOrder {
         return readSuccessResponse(response);
     }
 
+    async getPending() {
+        const response = await ApiServices.get(ApiEndpoints.pendingOrders);
+        return readSuccessResponse(response);
+    }
+
     async getById(id) {
         if (typeof id !== "string" || !objectIdPattern.test(id)) {
             throw new TypeError("A valid order ID is required.");
