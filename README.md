@@ -29,6 +29,23 @@ See [Vite Configuration Reference](https://vite.dev/config/).
 npm install
 ```
 
+## Deploy to Vercel
+
+Create a Vercel project with the Root Directory set to `FontEcommerce`.
+The included `vercel.json` builds the Vite app and rewrites client-side routes
+to `index.html`.
+
+Set these Project Environment Variables for Production (and Preview if needed):
+
+- `VITE_API_BASE_URL`: the deployed backend URL followed by `/api/v1`, for
+  example `https://your-api.vercel.app/api/v1`.
+- `VITE_API_KEY`: a key included in the backend `API_KEYS` list. This value is
+  exposed in browser requests and must not be treated as a secret.
+- `VITE_GOOGLE_CLIENT_ID`: Google OAuth web client ID, if Google sign-in is used.
+
+Redeploy after changing environment variables. Add the deployed frontend origin
+to the Google OAuth client's authorized JavaScript origins.
+
 ### Google Sign-In
 
 Set `VITE_GOOGLE_CLIENT_ID` to the Google OAuth web client ID used by the backend's
