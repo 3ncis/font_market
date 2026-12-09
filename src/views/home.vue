@@ -636,9 +636,9 @@ import BaseButton from '@/components/common/button/base_button.vue';
 import BaseInput from '@/components/common/input/base_input.vue';
 import ApiFont from "@/core/api/font/font.api"
 import { defineComponent } from 'vue';
-import profile1 from '@/assets/image/profile1.png';
-import profile2 from '@/assets/image/profile2.png';
-import profile3 from '@/assets/image/profile3.png';
+import profile1 from '@/assets/Image/profile1.png';
+import profile2 from '@/assets/Image/profile2.png';
+import profile3 from '@/assets/Image/profile3.png';
 
 export default defineComponent({
   name: "HomeView",
