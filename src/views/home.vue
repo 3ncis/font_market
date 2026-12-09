@@ -631,7 +631,7 @@
 </template>
 
 <script>
-import MainLayout from '@/components/layout/MainLayout.vue';
+import MainLayout from '@/components/layout/mainlayout.vue';
 import BaseButton from '@/components/common/button/base_button.vue';
 import BaseInput from '@/components/common/input/base_input.vue';
 import ApiFont from "@/core/api/font/font.api"
