@@ -192,7 +192,7 @@ export const useAuthStore = defineStore("auth", {
 
         async logout() {
             this.clearAuth();
-            await router.push("/login");
+            await router.push({ name: "home" });
         },
     },
 });

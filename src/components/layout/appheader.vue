@@ -259,13 +259,13 @@ export default defineComponent({
           </div>
         </div>
 
-        <RouterLink
+        <!-- <RouterLink
           v-else
           :to="{ name: 'login' }"
           class="inline-flex items-center justify-center rounded bg-[#121214] px-4 py-3 text-xs font-semibold text-white transition-colors hover:bg-[#343438] sm:text-[13px]"
         >
           Login
-        </RouterLink>
+        </RouterLink> -->
       </div>
     </div>
   </nav>

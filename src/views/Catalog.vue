@@ -267,11 +267,11 @@
                                             + Keranjang
                                         </button>
 
-                                        <button v-else type="button"
+                                        <!-- <button v-else type="button"
                                             class="relative z-20 rounded border border-[#E2E2E4] bg-white px-4 py-3 text-sm font-semibold text-[#121214] transition-colors hover:border-[#121214]"
                                             @click="downloadFont(font)">
                                             Unduh Gratis
-                                        </button>
+                                        </button> -->
                                     </div>
                                     <p v-if="cartFeedbackFontId === font.id" role="status" aria-live="polite"
                                         class="text-xs text-[#68686C]">

@@ -75,10 +75,6 @@
                 </button>
               </div>
               <div class="flex flex-col gap-1">
-                <p role="status" aria-live="polite"
-                  class="min-h-4 w-full overflow-hidden text-ellipsis whitespace-nowrap font-['Geist'] text-xs text-[#68686C]">
-                  {{ cartFeedback }}
-                </p>
                 <p v-if="isFree && isInCollection && !fontAsset"
                   class="font-['Geist'] text-xs text-[#8F897F]">
                   Berkas font belum tersedia untuk diunduh.
@@ -254,29 +250,37 @@
         Kembali ke beranda
       </RouterLink>
     </div>
+    <AuthModal
+      :show="showAuthModal"
+      eyebrow="Koleksi Pribadi"
+      login-title="Masuk untuk menyimpan"
+      description="Masuk atau daftar untuk menambahkan font ke koleksi Anda."
+      @close="showAuthModal = false"
+      @success="showAuthModal = false"
+    />
   </AppLayout>
 </template>
 
 <script>
 import { defineComponent } from 'vue'
 import AppLayout from '@/components/layout/applayout.vue';
+import AuthModal from '@/components/modal/AuthModal.vue';
 import ApiFont from '@/core/api/font/font.api'
 import { useCartStore } from '@/core/cart/cartStore';
 import { useCollectionStore } from '@/core/collection/collectionStore';
 import { useAuthStore } from '@/core/auth/authStores';
 import { getFontAsset } from '@/core/collection/fontAssets';
-import { readErrorResponse } from '@/core/utils/apiResponse';
 
 export default defineComponent({
   name: 'FontDetailView',
-  components: { AppLayout },
+  components: { AppLayout, AuthModal },
   data() {
     return {
       fonts: [],
       isLoading: true,
       fontLoadError: '',
-      cartFeedback: '',
       isCollectionUpdating: false,
+      showAuthModal: false,
       collectionStore: useCollectionStore(),
       authStore: useAuthStore(),
 
@@ -370,26 +374,20 @@ export default defineComponent({
         await this.collectionStore.loadForAccount(accountKey);
       } catch (error) {
         console.error('Gagal memuat koleksi font:', error);
-        this.cartFeedback = readErrorResponse(error, 'Koleksi tidak dapat dimuat dari database.');
       }
     },
     async addFreeFontToCollection() {
       if (!this.font || !this.isFree) return;
+      if (!this.authStore.isAuthenticated) {
+        this.showAuthModal = true;
+        return;
+      }
 
-      this.cartFeedback = '';
       this.isCollectionUpdating = true;
       try {
-        const result = await this.collectionStore.addFreeFont(this.font);
-        if (result.added) {
-          this.cartFeedback = `${this.font.name} berhasil ditambahkan ke Koleksi Saya.`;
-        } else if (result.reason === 'duplicate') {
-          this.cartFeedback = `${this.font.name} sudah ada di Koleksi Saya.`;
-        } else {
-          this.cartFeedback = 'Font ini tidak tersedia untuk ditambahkan ke koleksi.';
-        }
+        await this.collectionStore.addFreeFont(this.font);
       } catch (error) {
         console.error('Gagal menambahkan font ke koleksi:', error);
-        this.cartFeedback = readErrorResponse(error, 'Font tidak dapat disimpan ke database.');
       } finally {
         this.isCollectionUpdating = false;
       }
@@ -406,17 +404,9 @@ export default defineComponent({
       if (!this.font) return;
 
       try {
-        const result = await useCartStore().addFont(this.font);
-        if (result.added) {
-          this.cartFeedback = `${this.font.name} berhasil ditambahkan ke keranjang.`;
-        } else if (result.reason === 'duplicate') {
-          this.cartFeedback = `${this.font.name} sudah ada di keranjang.`;
-        } else {
-          this.cartFeedback = 'Font ini tidak tersedia untuk ditambahkan ke keranjang.';
-        }
+        await useCartStore().addFont(this.font);
       } catch (error) {
         console.error('Gagal memuat font untuk keranjang:', error);
-        this.cartFeedback = 'Font tidak dapat ditambahkan karena data gagal dimuat.';
       }
     },
   },
