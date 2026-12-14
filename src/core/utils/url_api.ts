@@ -73,6 +73,8 @@ export const ApiEndpoints = {
     orderById: (id: string) => `/orders/${encodeURIComponent(id)}`,
     pendingOrders: "/orders/pending",
     checkout: "/payments/checkout",
+    syncPaymentStatus: (orderId: string) =>
+        `/payments/sync/${encodeURIComponent(orderId)}`,
 } as const;
 
 export const Asset = `${ApiBaseUrl}${ApiEndpoints.fonts}`;

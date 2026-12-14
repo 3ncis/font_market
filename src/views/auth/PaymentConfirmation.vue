@@ -20,11 +20,11 @@
             </RouterLink>
         </div> -->
 
-        <div v-if="paymentPreview && !showPaymentModal && paymentStatus !== 'success'" class="mx-auto -mt-10 w-full max-w-[1600px] px-4 pb-16 text-center sm:px-6 lg:px-20">
+        <div v-if="transactionOrder && !showPaymentModal && paymentStatus === 'pending'" class="mx-auto -mt-10 w-full max-w-[1600px] px-4 pb-16 text-center sm:px-6 lg:px-20">
             <button type="button"
-                class="font-['Geist'] text-sm font-semibold text-[#68686C] underline underline-offset-4 transition hover:text-[#121214]"
+                class="inline-flex h-11 items-center justify-center rounded bg-[#121214] px-5 font-['Geist'] text-sm font-semibold text-white transition hover:bg-[#343438]"
                 @click="showPaymentModal = true">
-                Buka kembali preview pembayaran
+                Buka pembayaran
             </button>
         </div>
 
@@ -50,16 +50,15 @@
                         </button>
 
                         <div class="pr-12">
-                            <p class="font-mono text-[11px] font-semibold uppercase tracking-wide text-[#9A3D32]">
-                                Preview demo · tidak dapat digunakan untuk membayar
+                            <p class="font-mono text-[11px] font-semibold uppercase tracking-wide text-[#68686C]">
+                                Pembayaran aman melalui Midtrans
                             </p>
                             <h2 id="payment-modal-title"
                                 class="mt-2 font-['Crimson_Pro'] text-3xl font-semibold text-[#121214] sm:text-4xl">
                                 {{ paymentMethodTitle }}
                             </h2>
                             <p class="mt-2 font-['Geist'] text-sm leading-relaxed text-[#68686C]">
-                                Status payment dari backend: {{ paymentStatus }}. QR dan kode di bawah hanya contoh UI
-                                dan tidak dapat digunakan untuk membayar.
+                                Pastikan rincian pesanan sudah benar, lalu lanjutkan ke halaman pembayaran Midtrans.
                             </p>
                         </div>
 
@@ -145,6 +144,29 @@
                             </div>
 
                             <aside class="flex flex-col items-center rounded bg-[#F6F6F5] p-5 text-center sm:p-6">
+                                <h3 class="font-['Geist'] text-sm font-semibold text-[#121214]">
+                                    Pembayaran melalui Midtrans
+                                </h3>
+                                <p class="mt-2 font-['Geist'] text-xs leading-relaxed text-[#68686C]">
+                                    Metode pembayaran akan dipilih di halaman Snap yang aman.
+                                </p>
+                                <p v-if="paymentPreparationError" role="alert"
+                                    class="mt-4 font-['Geist'] text-xs leading-relaxed text-[#9A3D32]">
+                                    {{ paymentPreparationError }}
+                                </p>
+                                <button type="button"
+                                    class="mt-6 inline-flex h-12 w-full max-w-[280px] items-center justify-center rounded bg-[#121214] px-4 font-['Geist'] text-sm font-semibold text-white transition hover:bg-[#343438] disabled:cursor-not-allowed disabled:opacity-50"
+                                    :disabled="isPreparingPayment"
+                                    @click="paymentCheckout ? payWithMidtrans() : preparePayment()">
+                                    {{ isPreparingPayment
+                                        ? 'Menyiapkan pembayaran...'
+                                        : paymentCheckout
+                                            ? 'Lanjutkan ke pembayaran'
+                                            : 'Coba siapkan pembayaran lagi' }}
+                                </button>
+                            </aside>
+                            <!--
+                            <aside class="flex flex-col items-center rounded bg-[#F6F6F5] p-5 text-center sm:p-6">
                                 <template v-if="paymentPreview.paymentMethod === 'qris'">
                                     <h3 class="font-['Geist'] text-sm font-semibold text-[#121214]">
                                         QRIS demo
@@ -213,6 +235,7 @@
                                     </p>
                                 </template>
                             </aside>
+                            -->
                         </div>
 
                         <div class="mt-7 flex justify-end border-t border-[#E2E2E4] pt-5">
@@ -284,19 +307,54 @@
 
 <script>
 import AppLayout from '@/components/layout/applayout.vue';
-import { RouterLink } from 'vue-router';
 import { useCartStore } from '@/core/cart/cartStore';
 import { useAuthStore } from '@/core/auth/authStores';
 import { useCollectionStore } from '@/core/collection/collectionStore';
 import ApiOrder from '@/core/api/order/order.api';
-import {
-    createDemoQrSvg,
-    usePaymentPreviewStore,
-} from '@/core/payment/paymentPreview';
+import ApiPayment from '@/core/api/payment/payment.api';
+import { usePaymentPreviewStore } from '@/core/payment/paymentPreview';
 import PaymentStatus from '@/views/components/PaymentStatus.vue';
 
 const objectIdPattern = /^[a-f\d]{24}$/i;
 const MAX_TIMEOUT_MS = 2_147_483_647;
+let snapSdkPromise;
+
+function loadSnapSdk(clientKey, isProduction) {
+    if (window.snap?.pay) return Promise.resolve();
+    if (snapSdkPromise) return snapSdkPromise;
+
+    snapSdkPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = isProduction
+            ? 'https://app.midtrans.com/snap/snap.js'
+            : 'https://app.sandbox.midtrans.com/snap/snap.js';
+        script.dataset.clientKey = clientKey;
+        script.async = true;
+        script.onload = () => {
+            if (window.snap?.pay) resolve();
+            else reject(new Error('Midtrans Snap SDK did not initialize.'));
+        };
+        script.onerror = () => reject(new Error('Midtrans Snap SDK could not be loaded.'));
+        document.head.appendChild(script);
+    }).catch((error) => {
+        snapSdkPromise = null;
+        throw error;
+    });
+
+    return snapSdkPromise;
+}
+
+function isCheckoutResponse(value) {
+    const expectedClientPrefix = value?.is_production
+        ? 'Mid-client-'
+        : 'SB-Mid-client-';
+    return value &&
+        typeof value === 'object' &&
+        typeof value.snap_token === 'string' &&
+        typeof value.client_key === 'string' &&
+        typeof value.is_production === 'boolean' &&
+        value.client_key.startsWith(expectedClientPrefix);
+}
 
 function getErrorStatus(error) {
     const status = error?.response?.status;
@@ -318,6 +376,8 @@ function getOrderErrorMessage(error) {
     if (status === 401 || status === 403) return 'Sesi Anda tidak dapat digunakan. Silakan masuk kembali.';
     if (status === 409) return 'Pesanan tidak lagi tersedia untuk pembayaran.';
     if (status === 500) return 'Layanan sedang bermasalah. Silakan coba kembali beberapa saat lagi.';
+    if (status === 502) return 'Midtrans tidak dapat menyiapkan pembayaran. Periksa konfigurasi key dan mode Sandbox/Production backend.';
+    if (status === 503) return 'Backend berjalan, tetapi konfigurasi Midtrans belum cocok. Samakan Server Key, Client Key, dan mode Sandbox/Production.';
     if (
         error?.request ||
         error?.code === 'ERR_NETWORK' ||
@@ -370,7 +430,6 @@ export default {
     components: {
         AppLayout,
         PaymentStatus,
-        RouterLink,
     },
 
     data() {
@@ -384,9 +443,10 @@ export default {
             showCloseConfirmation: false,
             showExpiredModal: false,
             loadError: '',
-            copyError: '',
-            copied: false,
-            demoVirtualAccount: 'DEMO-TIDAK-VALID',
+            paymentPreparationError: '',
+            paymentCheckout: null,
+            isPreparingPayment: false,
+            isSyncingPayment: false,
             paymentStatus: 'pending',
             expiryTimer: null,
             redirectTimer: null,
@@ -404,9 +464,14 @@ export default {
         },
 
         paymentMethodTitle() {
-            return this.paymentPreview?.paymentMethod === 'va'
-                ? 'Transfer Virtual Account'
-                : 'Pembayaran QRIS';
+            const titles = {
+                va: 'Transfer Virtual Account',
+                bank_transfer: 'Transfer Virtual Account',
+                credit_card: 'Kartu Kredit',
+                e_wallet: 'E-Wallet',
+                qris: 'QRIS',
+            };
+            return titles[this.paymentPreview?.paymentMethod] ?? 'Pembayaran';
         },
 
         transactionDetails() {
@@ -509,6 +574,67 @@ export default {
             }
 
             await this.refreshOrder();
+            if (this.paymentStatus === 'pending' && this.transactionOrder) {
+                await this.preparePayment();
+            }
+        },
+
+        async preparePayment() {
+            if (this.isPreparingPayment || this.paymentCheckout) return;
+            const order = this.transactionOrder;
+            const savedOrder = this.paymentPreviewStore.pendingOrder;
+            if (!order || !savedOrder) return;
+
+            this.isPreparingPayment = true;
+            this.paymentPreparationError = '';
+            try {
+                const checkout = await ApiPayment.createCheckout(
+                    order.id,
+                    savedOrder.paymentMethod,
+                );
+                if (!isCheckoutResponse(checkout)) {
+                    throw new TypeError('The checkout API returned invalid Midtrans details.');
+                }
+                await loadSnapSdk(checkout.client_key, checkout.is_production);
+                this.paymentCheckout = checkout;
+            } catch (error) {
+                console.error('Gagal menyiapkan pembayaran Midtrans:', error);
+                this.paymentPreparationError = getOrderErrorMessage(error);
+            } finally {
+                this.isPreparingPayment = false;
+            }
+        },
+
+        payWithMidtrans() {
+            if (!this.paymentCheckout || !window.snap?.pay) return;
+            this.paymentPreparationError = '';
+            window.snap.pay(this.paymentCheckout.snap_token, {
+                onSuccess: () => void this.syncStatusAfterSnap(),
+                onPending: () => void this.syncStatusAfterSnap(),
+                onError: (error) => {
+                    console.error('Midtrans Snap melaporkan pembayaran gagal:', error);
+                    this.paymentPreparationError =
+                        'Pembayaran belum berhasil diproses. Silakan coba lagi atau pilih metode lain.';
+                    void this.syncStatusAfterSnap();
+                },
+                onClose: () => void this.syncStatusAfterSnap(),
+            });
+        },
+
+        async syncStatusAfterSnap() {
+            const savedOrder = this.paymentPreviewStore.pendingOrder;
+            if (!savedOrder || this.isSyncingPayment) return;
+
+            this.isSyncingPayment = true;
+            try {
+                await ApiPayment.syncStatus(savedOrder.orderId);
+                await this.refreshOrder();
+            } catch (error) {
+                console.error('Gagal menyinkronkan status pembayaran Midtrans:', error);
+                this.paymentPreparationError = getOrderErrorMessage(error);
+            } finally {
+                this.isSyncingPayment = false;
+            }
         },
 
         async refreshOrder(expiryCheck = false) {
@@ -638,7 +764,10 @@ export default {
             const total = Number.isFinite(reportedTotal) ? reportedTotal : subtotal;
             this.paymentPreviewStore.setPreview({
                 ...this.paymentPreview,
-                paymentMethod: savedOrder.paymentMethod === 'bank_transfer' ? 'va' : 'qris',
+                paymentMethod:
+                    savedOrder.paymentMethod === 'bank_transfer'
+                        ? 'va'
+                        : savedOrder.paymentMethod,
                 buyer: this.paymentPreview?.buyer ?? {
                     fullName: '',
                     email: '',
@@ -758,34 +887,6 @@ export default {
             }
         },
 
-        downloadDemoQr() {
-            const blob = new Blob([createDemoQrSvg()], { type: 'image/svg+xml' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = 'qris-demo-tidak-valid.svg';
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-            window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-        },
-
-        async copyDemoVirtualAccount() {
-            this.copyError = '';
-            this.copied = false;
-
-            try {
-                if (!navigator.clipboard?.writeText) {
-                    throw new Error('Clipboard API tidak tersedia.');
-                }
-
-                await navigator.clipboard.writeText(this.demoVirtualAccount);
-                this.copied = true;
-            } catch (error) {
-                console.error('Gagal menyalin kode Virtual Account demo:', error);
-                this.copyError = 'Kode tidak dapat disalin. Salin teks demo secara manual.';
-            }
-        },
     },
 };
 </script>

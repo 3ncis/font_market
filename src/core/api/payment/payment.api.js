@@ -21,6 +21,17 @@ class ApiPayment {
         });
         return readSuccessResponse(response);
     }
+
+    async syncStatus(orderId) {
+        if (typeof orderId !== "string" || !objectIdPattern.test(orderId)) {
+            throw new TypeError("A valid order ID is required to sync payment status.");
+        }
+
+        const response = await ApiServices.post(
+            ApiEndpoints.syncPaymentStatus(orderId),
+        );
+        return readSuccessResponse(response);
+    }
 }
 
 export default new ApiPayment();

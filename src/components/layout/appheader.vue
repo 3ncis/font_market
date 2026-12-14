@@ -149,7 +149,7 @@ export default defineComponent({
           Eksplorasi
         </RouterLink>
 
-        <RouterLink
+        <!-- <RouterLink
           :to="{ name: authStore.isCreator ? 'creator-fonts' : 'request-designer' }"
           class="text-sm font-normal text-[#68686C] transition-colors hover:text-[#121214]"
         >
@@ -161,7 +161,7 @@ export default defineComponent({
           class="text-sm font-normal text-[#68686C] transition-colors hover:text-[#121214]"
         >
           Detail Font
-        </RouterLink>
+        </RouterLink> -->
 
         <RouterLink
           :to="{ name: 'designer-search' }"
@@ -312,7 +312,7 @@ export default defineComponent({
         >
           Eksplorasi
         </RouterLink>
-        <RouterLink
+        <!-- <RouterLink
           :to="{ name: authStore.isCreator ? 'creator-fonts' : 'request-designer' }"
           class="py-3 text-sm font-medium text-[#68686C] transition-colors hover:text-[#121214]"
           @click="closeMobileMenu"
@@ -325,7 +325,7 @@ export default defineComponent({
           @click="closeMobileMenu"
         >
           Detail Font
-        </RouterLink>
+        </RouterLink> -->
         <RouterLink
           :to="{ name: 'designer-search' }"
           class="py-3 text-sm font-medium text-[#68686C] transition-colors hover:text-[#121214]"

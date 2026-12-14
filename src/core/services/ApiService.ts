@@ -33,6 +33,7 @@ ApiService.interceptors.request.use((config) => {
         requestPath === ApiEndpoints.collection ||
         requestPath?.startsWith(`${ApiEndpoints.collection}/`) ||
         requestPath === ApiEndpoints.checkout ||
+        requestPath?.startsWith("/payments/sync/") ||
         requestPath?.startsWith("/admin/");
     const token = JwtService.getToken();
 

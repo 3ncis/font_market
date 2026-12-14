@@ -402,6 +402,8 @@ function getCheckoutErrorMessage(error) {
   if (status === 404 || status === 410) return 'Pesanan tidak ditemukan atau sudah berakhir. Silakan coba kembali.';
   if (status === 409) return 'Font sudah dimiliki, sedang dipesan, atau pesanan tidak lagi tersedia.';
   if (status === 500) return 'Layanan sedang bermasalah. Silakan coba kembali beberapa saat lagi.';
+  if (status === 502) return 'Midtrans menolak konfigurasi pembayaran. Periksa pasangan Server Key, Client Key, dan mode Sandbox/Production di backend.';
+  if (status === 503) return 'Backend berjalan, tetapi konfigurasi Midtrans belum cocok. Samakan Server Key, Client Key, dan mode Sandbox/Production.';
   if (
     error?.request ||
     error?.code === 'ERR_NETWORK' ||
@@ -664,9 +666,12 @@ export default {
           !checkout ||
           typeof checkout !== 'object' ||
           !checkout.payment ||
-          checkout.payment.id !== order.payment.id
+          checkout.payment.id !== order.payment.id ||
+          typeof checkout.snap_token !== 'string' ||
+          typeof checkout.client_key !== 'string' ||
+          typeof checkout.is_production !== 'boolean'
         ) {
-          throw new TypeError('The checkout API returned an invalid payment.');
+          throw new TypeError('The checkout API returned invalid Midtrans details.');
         }
 
         this.paymentPreviewStore.setPendingOrder({
