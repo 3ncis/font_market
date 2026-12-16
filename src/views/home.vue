@@ -70,8 +70,15 @@
               Lihat Semua Gaya →
             </RouterLink>
           </div>
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <RouterLink :to="{ name: 'home' }"
+          <p v-if="isLoading" role="status" class="text-sm text-[#8F897F]">
+            Memuat kategori font...
+          </p>
+          <p v-else-if="fontLoadError" role="alert" class="text-sm text-[#9A3D32]">
+            {{ fontLoadError }}
+          </p>
+          <div v-else-if="categoryCards.length" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <RouterLink v-for="category in categoryCards" :key="category.name"
+              :to="{ name: 'catalog', query: { category: category.name } }"
               class="group flex items-center gap-4 rounded-lg border border-[#D1C9B8] bg-white p-5 transition-colors duration-200 hover:border-[#121214] sm:p-6">
               <div
                 class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#D1C9B8] bg-white">
@@ -86,72 +93,15 @@
 
               <div class="flex min-w-0 flex-col gap-1">
                 <h3 class="text-sm font-bold text-[#121214] sm:text-base">
-                  Serif Tradisional
+                  {{ category.name }}
                 </h3>
-                <p class="font-mono text-xs text-[#8F897F]">34 Font</p>
-              </div>
-            </RouterLink>
-            <RouterLink :to="{ name: 'home' }"
-              class="group flex items-center gap-4 rounded-lg border border-[#D1C9B8] bg-white p-5 transition-colors duration-200 hover:border-[#121214] sm:p-6">
-              <div
-                class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#D1C9B8] bg-white">
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
-                  stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
-                  class="h-6 w-6 text-[#121214]" aria-hidden="true">
-                  <path d="M5 20 12 4l7 16" />
-                  <path d="M8 14h8" />
-                </svg>
-              </div>
-
-              <div class="flex min-w-0 flex-col gap-1">
-                <h3 class="text-sm font-bold text-[#121214] sm:text-base">
-                  Sans Serif Modern
-                </h3>
-                <p class="font-mono text-xs text-[#8F897F]">48 Font</p>
-              </div>
-            </RouterLink>
-            <RouterLink :to="{ name: 'home' }"
-              class="group flex items-center gap-4 rounded-lg border border-[#D1C9B8] bg-white p-5 transition-colors duration-200 hover:border-[#121214] sm:p-6">
-              <div
-                class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#D1C9B8] bg-white">
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
-                  stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
-                  class="h-6 w-6 text-[#121214]" aria-hidden="true">
-                  <path d="M4 7h16" />
-                  <path d="M7 7v10a3 3 0 0 0 6 0V7" />
-                  <path d="M13 12h4a3 3 0 0 1 0 6h-4" />
-                </svg>
-              </div>
-
-              <div class="flex min-w-0 flex-col gap-1">
-                <h3 class="text-sm font-bold text-[#121214] sm:text-base">
-                  Sanskerta &amp; Aksara
-                </h3>
-                <p class="font-mono text-xs text-[#8F897F]">12 Font</p>
-              </div>
-            </RouterLink>
-            <RouterLink :to="{ name: 'home' }"
-              class="group flex items-center gap-4 rounded-lg border border-[#D1C9B8] bg-white p-5 transition-colors duration-200 hover:border-[#121214] sm:p-6">
-              <div
-                class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#D1C9B8] bg-white">
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
-                  stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
-                  class="h-6 w-6 text-[#121214]" aria-hidden="true">
-                  <path d="M4 5h16" />
-                  <path d="M12 5v14" />
-                  <path d="M8 19h8" />
-                  <path d="M7 9h10" />
-                </svg>
-              </div>
-
-              <div class="flex min-w-0 flex-col gap-1">
-                <h3 class="text-sm font-bold text-[#121214] sm:text-base">
-                  Display Ekspresif
-                </h3>
-                <p class="font-mono text-xs text-[#8F897F]">29 Font</p>
+                <p class="font-mono text-xs text-[#8F897F]">{{ category.count }} Font</p>
               </div>
             </RouterLink>
           </div>
+          <p v-else class="text-sm text-[#8F897F]">
+            Belum ada kategori font yang tersedia.
+          </p>
         </div>
       </section>
       <section class="w-full bg-white px-4 py-12 sm:px-6 sm:py-16 lg:px-20 lg:py-20">
@@ -161,12 +111,12 @@
               <div class="h-px w-6 bg-[#121214]"></div>
 
               <span class="font-mono text-xs font-bold tracking-[0.24px] text-[#121214]">
-                KURASI PEKAN INI
+                KOLEKSI FONT
               </span>
             </div>
 
             <h2 class="font-serif text-3xl font-bold text-[#121214] sm:text-4xl">
-              Rupa Huruf Pilihan Redaksi
+              Rupa Huruf dari Katalog
             </h2>
           </div>
 
@@ -333,12 +283,12 @@
               <div class="h-px w-6 bg-[#121214]"></div>
 
               <span class="font-mono text-xs font-bold tracking-[0.24px] text-[#121214]">
-                KURASI PEKAN INI
+                KOLEKSI FONT
               </span>
             </div>
 
             <h2 class="font-serif text-3xl font-bold text-[#121214] sm:text-4xl">
-              Rupa Huruf Pilihan Redaksi
+              Rupa Huruf dari Katalog
             </h2>
           </div>
 
@@ -511,77 +461,44 @@
               Kenali Para Perupa Huruf
             </h2>
           </div>
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
-            <RouterLink :to="{ name: 'home' }">
-              <div
-                class="flex flex-col items-center gap-5 rounded-xl border border-[#D1C9B8] bg-white p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
-                <img :src="profile1" alt="Foto profil Alifia Zahra" loading="lazy"
-                  class="h-[120px] w-[120px] rounded-full border border-[#D1C9B8] object-cover" />
-
-                <div class="flex w-full flex-col items-center gap-1 text-center">
-                  <h3 class="font-serif text-xl font-bold text-[#121214]">
-                    Alifia Zahra
-                  </h3>
-
-                  <p class="text-[13px] text-[#524E48]">
-                    Studio Jagat · Yogyakarta
-                  </p>
-                </div>
-
-                <div class="h-px w-10 bg-[#D1C9B8]"></div>
-
-                <span class="text-center font-mono text-xs font-semibold tracking-wide text-[#8F897F]">
-                  6 RUPA HURUF PUBLISHED
-                </span>
+          <p v-if="designerLoading" role="status" class="text-sm text-[#8F897F]">
+            Memuat data desainer...
+          </p>
+          <p v-else-if="designerLoadError" role="alert" class="text-sm text-[#9A3D32]">
+            {{ designerLoadError }}
+          </p>
+          <div v-else-if="featuredDesigners.length"
+            class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+            <RouterLink v-for="designer in featuredDesigners" :key="designer.id"
+              :to="{ name: 'designer-profile', params: { id: designer.id } }"
+              class="flex flex-col items-center gap-5 rounded-xl border border-[#D1C9B8] bg-white p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
+              <img v-if="designer.avatar" :src="designer.avatar" :alt="`Foto profil ${designer.name}`" loading="lazy"
+                class="h-[120px] w-[120px] rounded-full border border-[#D1C9B8] object-cover" />
+              <div v-else
+                class="flex h-[120px] w-[120px] items-center justify-center rounded-full border border-[#D1C9B8] bg-[#FAF8F5] font-serif text-3xl font-bold text-[#121214]"
+                role="img" :aria-label="`Avatar ${designer.name}`">
+                {{ designer.name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase() }}
               </div>
-            </RouterLink>
-            <RouterLink :to="{ name: 'home' }">
-              <div
-                class="flex flex-col items-center gap-5 rounded-xl border border-[#D1C9B8] bg-white p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
-                <img :src="profile2" alt="Foto profil Fardan Pangestu" loading="lazy"
-                  class="h-[120px] w-[120px] rounded-full border border-[#D1C9B8] object-cover" />
 
-                <div class="flex w-full flex-col items-center gap-1 text-center">
-                  <h3 class="font-serif text-xl font-bold text-[#121214]">
-                    Fardan Pangestu
-                  </h3>
-
-                  <p class="text-[13px] text-[#524E48]">
-                    Kriya Aksara · Bandung
-                  </p>
-                </div>
-
-                <div class="h-px w-10 bg-[#D1C9B8]"></div>
-
-                <span class="text-center font-mono text-xs font-semibold tracking-wide text-[#8F897F]">
-                  11 RUPA HURUF PUBLISHED
-                </span>
+              <div class="flex w-full flex-col items-center gap-1 text-center">
+                <h3 class="font-serif text-xl font-bold text-[#121214]">
+                  {{ designer.name }}
+                </h3>
+                <p class="text-[13px] text-[#524E48]">
+                  {{ designer.studio || 'Studio belum tersedia' }}
+                  <span v-if="designer.location"> · {{ designer.location }}</span>
+                </p>
               </div>
-            </RouterLink>
-            <RouterLink :to="{ name: 'home' }">
-              <div
-                class="flex flex-col items-center gap-5 rounded-xl border border-[#D1C9B8] bg-white p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-md sm:col-span-2 lg:col-span-1">
-                <img :src="profile3" alt="Foto profil Sakti Dewantara" loading="lazy"
-                  class="h-[120px] w-[120px] rounded-full border border-[#D1C9B8] object-cover" />
 
-                <div class="flex w-full flex-col items-center gap-1 text-center">
-                  <h3 class="font-serif text-xl font-bold text-[#121214]">
-                    Sakti Dewantara
-                  </h3>
-
-                  <p class="text-[13px] text-[#524E48]">
-                    Aksara Dewa · Denpasar
-                  </p>
-                </div>
-
-                <div class="h-px w-10 bg-[#D1C9B8]"></div>
-
-                <span class="text-center font-mono text-xs font-semibold tracking-wide text-[#8F897F]">
-                  8 RUPA HURUF PUBLISHED
-                </span>
-              </div>
+              <div class="h-px w-10 bg-[#D1C9B8]"></div>
+              <span class="text-center font-mono text-xs font-semibold tracking-wide text-[#8F897F]">
+                {{ designer.fontCount }} FONT TERCATAT
+              </span>
             </RouterLink>
           </div>
+          <p v-else class="text-sm text-[#8F897F]">
+            Belum ada data desainer yang tersedia.
+          </p>
         </div>
       </section>
       <section class="w-full bg-[#121214] px-4 py-12 sm:px-6 sm:py-16 lg:px-20 lg:py-20">
@@ -607,9 +524,9 @@
                 class="inline-flex items-center justify-center rounded-md bg-white px-8 py-4 text-sm font-bold text-[#121214] transition-colors duration-200 hover:bg-[#D1C9B8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
                 Mulai Menelusuri
               </RouterLink>
-              <RouterLink :to="{ name: 'home' }"
+              <RouterLink :to="{ name: 'designer-search' }"
                 class="inline-flex items-center justify-center rounded-md border border-white px-8 py-4 text-sm font-bold text-white transition-colors duration-200 hover:bg-white hover:text-[#121214] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
-                Pelajari Lisensi
+                Temukan Desainer
               </RouterLink>
             </div>
           </div>
@@ -632,43 +549,25 @@
 
 <script>
 import MainLayout from '@/components/layout/mainlayout.vue';
-import BaseButton from '@/components/common/button/base_button.vue';
-import BaseInput from '@/components/common/input/base_input.vue';
-import ApiFont from "@/core/api/font/font.api"
+import ApiFont from '@/core/api/font/font.api';
+import ApiDesigner from '@/core/api/designer.api';
+import { readErrorResponse } from '@/core/utils/apiResponse';
 import { defineComponent } from 'vue';
-import profile1 from '@/assets/Image/profile1.png';
-import profile2 from '@/assets/Image/profile2.png';
-import profile3 from '@/assets/Image/profile3.png';
 
 export default defineComponent({
   name: "HomeView",
   components: {
     MainLayout,
-    BaseButton,
-    BaseInput,
   },
   data() {
     return {
       fonts: [],
-      categories: ["All", "Sans Serif", "Serif", "Monospace", "Display"],
-      selectedCategory: "All",
+      designers: [],
       searchQuery: "",
-      customText: "The quick brown fox jumps over the lazy dog",
-      fontSize: 32,
       isLoading: false,
-      profile1,
-      profile2,
-      profile3,
-      popularTags: [
-        "Tradisional",
-        "Lontara",
-        "Kaligrafi Bali",
-        "Sans-Serif",
-        "Komersial Gratis",
-        "Batik",
-        "Aksara Jawa",
-        "Display",
-      ],
+      fontLoadError: '',
+      designerLoading: false,
+      designerLoadError: '',
     };
   },
 
@@ -676,26 +575,35 @@ export default defineComponent({
     featuredFonts() {
       return this.fonts.slice(0, 3);
     },
-    filteredFonts() {
-      return this.fonts.filter((font) => {
-        const matchCategory =
-          this.selectedCategory === "All" ||
-          font.category.toLowerCase() === this.selectedCategory.toLowerCase();
-
-        const matchSearch =
-          font.name.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
-          (font.storeName || font.designer).toLowerCase().includes(this.searchQuery.toLowerCase());
-
-        return matchCategory && matchSearch;
+    categoryCards() {
+      const counts = new Map();
+      this.fonts.forEach((font) => {
+        const category = font.category?.trim();
+        if (category) counts.set(category, (counts.get(category) ?? 0) + 1);
       });
+
+      return [...counts.entries()]
+        .map(([name, count]) => ({ name, count }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'id'));
+    },
+    popularTags() {
+      return [...this.categoryCards]
+        .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'id'))
+        .slice(0, 6)
+        .map((category) => category.name);
+    },
+    featuredDesigners() {
+      return this.designers.slice(0, 3);
     },
   },
   mounted() {
     this.getAll();
+    this.getDesigners();
   },
   methods: {
     async getAll() {
       this.isLoading = true;
+      this.fontLoadError = '';
       try {
         const response = await ApiFont.getAll();
         if (!Array.isArray(response)) {
@@ -704,9 +612,32 @@ export default defineComponent({
         this.fonts = response;
       } catch (error) {
         console.error('Gagal mengambil data font:', error);
+        this.fontLoadError = readErrorResponse(error, 'Data font tidak dapat dimuat dari database.');
       } finally {
         this.isLoading = false;
       }
+    },
+    async getDesigners() {
+      this.designerLoading = true;
+      this.designerLoadError = '';
+      try {
+        this.designers = await ApiDesigner.getAllUserName();
+      } catch (error) {
+        console.error('Gagal mengambil data desainer:', error);
+        this.designerLoadError = readErrorResponse(error, 'Data desainer tidak dapat dimuat dari database.');
+      } finally {
+        this.designerLoading = false;
+      }
+    },
+    handleSearch() {
+      const query = this.searchQuery.trim();
+      this.$router.push({
+        name: 'catalog',
+        query: query ? { search: query } : {},
+      });
+    },
+    selectTag(category) {
+      this.$router.push({ name: 'catalog', query: { category } });
     },
   },
 });

@@ -682,7 +682,7 @@ export default {
                     this.showCloseConfirmation = false;
                     const successErrors = [];
                     try {
-                        await this.cartStore.clearCatalogAfterPayment();
+                        this.cartStore.removePurchasedFonts(savedOrder.fontIds);
                     } catch (error) {
                         console.error('Catalog gagal dibersihkan setelah payment sukses:', error);
                         successErrors.push('Keranjang lokal tidak dapat dibersihkan.');

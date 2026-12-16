@@ -610,7 +610,7 @@ export default {
             ) {
               this.paymentPreviewStore.setPreview(paymentPreview);
               try {
-                await this.cartStore.clearCatalogAfterPayment();
+                this.cartStore.removePurchasedFonts(savedOrder.fontIds);
               } catch (error) {
                 console.error('Catalog gagal dibersihkan setelah payment sukses:', error);
               }
