@@ -133,7 +133,6 @@ export const useCartStore = defineStore('cart', {
             ) {
                 throw new TypeError('A list of purchased font IDs is required.');
             }
-
             const purchasedIds = new Set(fontIds);
             const items = this.items.filter((item) => !purchasedIds.has(item.id));
             persistCatalog(items);

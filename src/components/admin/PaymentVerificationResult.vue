@@ -1,6 +1,22 @@
 <script setup lang="ts">
 import AdminStatusBadge from "@/components/admin/AdminStatusBadge.vue";
-import type { PaymentVerificationResult } from "@/core/api/adminPayment.api";
+
+interface PaymentVerificationResult {
+    payment: {
+        id: string;
+        gateway_status: string;
+        paid_at: string | null;
+    };
+    order: {
+        id: string;
+        status: string;
+    };
+    collection: {
+        confirmed: boolean;
+        expected_items: number;
+        found_items: number;
+    };
+}
 
 defineProps<{
     show: boolean;
@@ -36,7 +52,7 @@ function formatDate(value: string | null) {
                 aria-labelledby="payment-verification-title"
             >
                 <p class="font-mono text-xs tracking-[0.16em] text-[#68686C]">
-                    PAYMENT TESTING
+                    VERIFIKASI PEMBAYARAN
                 </p>
                 <h2
                     id="payment-verification-title"
@@ -45,7 +61,7 @@ function formatDate(value: string | null) {
                     Hasil Verifikasi
                 </h2>
                 <p class="mt-2 text-sm leading-6 text-[#68686C]">
-                    Hasil berikut berasal dari backend setelah proses testing payment.
+                    Hasil berikut berasal dari backend setelah pembayaran disetujui secara manual.
                 </p>
 
                 <dl class="mt-6 grid gap-4 rounded border border-[#E2E2E4] p-4 text-sm sm:grid-cols-2">

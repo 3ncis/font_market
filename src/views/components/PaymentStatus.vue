@@ -6,7 +6,7 @@ export default {
         status: {
             type: String,
             default: 'pending',
-            validator: (value) => ['pending', 'success'].includes(value),
+            validator: (value) => ['pending', 'success', 'failed', 'expired'].includes(value),
         },
         order: {
             type: Object,
@@ -38,6 +38,30 @@ export default {
         isSuccess() {
             return this.status === 'success';
         },
+        statusLabel() {
+            return ({
+                success: 'Berhasil',
+                failed: 'Gagal',
+                expired: 'Kedaluwarsa',
+                pending: 'Pending / Belum Terkonfirmasi',
+            })[this.status];
+        },
+        statusTitle() {
+            return ({
+                success: 'Pembayaran terkonfirmasi.',
+                failed: 'Pembayaran gagal atau ditolak.',
+                expired: 'Waktu pembayaran telah berakhir.',
+                pending: 'Menunggu konfirmasi pembayaran.',
+            })[this.status];
+        },
+        statusDescription() {
+            return ({
+                success: 'Pembayaran berhasil dikonfirmasi. Font dengan hak akses yang telah terverifikasi dapat ditemukan melalui Koleksi Saya.',
+                failed: 'Pembayaran tidak berhasil atau ditolak. Font belum ditambahkan ke Koleksi Saya; silakan mulai checkout kembali.',
+                expired: 'Pesanan telah kedaluwarsa dan font belum ditambahkan ke Koleksi Saya. Silakan mulai checkout kembali.',
+                pending: 'Pembayaran belum terkonfirmasi. Akses ke font akan diberikan hanya setelah status pembayaran diverifikasi oleh sistem atau admin.',
+            })[this.status];
+        },
     },
 };
 </script>
@@ -59,17 +83,15 @@ export default {
             </div>
 
             <div class="font-mono text-[11px] font-semibold uppercase tracking-wide text-[#68686C]">
-                {{ isSuccess ? 'Berhasil' : 'Pending / Belum Terkonfirmasi' }}
+                {{ statusLabel }}
             </div>
 
             <h2 class="font-['Crimson_Pro'] text-3xl font-semibold leading-tight text-[#121214] sm:text-[40px] sm:leading-[44.8px]">
-                {{ isSuccess ? 'Pembayaran terkonfirmasi.' : 'Pembayaran sedang diproses.' }}
+                {{ statusTitle }}
             </h2>
 
             <p class="max-w-[850px] font-['Geist'] text-sm leading-relaxed text-[#68686C] sm:text-[15px] sm:leading-[23.25px]">
-                {{ isSuccess
-                    ? 'Pembayaran berhasil dikonfirmasi. Font dengan hak akses yang telah terverifikasi dapat ditemukan melalui Koleksi Saya.'
-                    : 'Pembayaran belum terkonfirmasi. Kami belum dapat memastikan status transaksi Anda sampai konfirmasi dari sistem pembayaran tersedia.' }}
+                {{ statusDescription }}
             </p>
 
             <div class="h-px w-full bg-[#E2E2E4]"></div>

@@ -27,7 +27,7 @@
                 <span>{{ licenseLabel }}</span>
             </div>
 
-            <p v-if="!fontAsset" class="font-['Geist'] text-xs text-[#8F897F]">
+            <p v-if="!downloadableFamilies.length && !fontAsset" class="font-['Geist'] text-xs text-[#8F897F]">
                 Berkas font belum tersedia untuk diunduh.
             </p>
             <p v-if="downloadError" role="status" class="font-['Geist'] text-xs text-[#9A3D32]">
@@ -35,10 +35,17 @@
             </p>
 
             <div class="flex flex-wrap items-center gap-3">
-                <button type="button" :disabled="!fontAsset"
+                <button v-for="family in downloadableFamilies" :key="`${family.name}-${family.index}`"
+                    type="button"
                     class="inline-flex h-10 items-center justify-center rounded bg-[#121214] px-4 font-['Geist'] text-sm font-medium text-white transition hover:bg-[#343438] disabled:cursor-not-allowed disabled:opacity-50"
-                    :title="fontAsset ? 'Unduh berkas font' : 'Berkas font belum tersedia'"
-                    @click="downloadFont">
+                    :disabled="isDownloading"
+                    :title="`Unduh ${family.name}`"
+                    @click="downloadFontFamily(family.index, family)">
+                    {{ isDownloading ? 'Mengunduh...' : `Unduh ${family.name}` }}
+                </button>
+                <button v-if="!downloadableFamilies.length && fontAsset" type="button"
+                    class="inline-flex h-10 items-center justify-center rounded bg-[#121214] px-4 font-['Geist'] text-sm font-medium text-white transition hover:bg-[#343438]"
+                    @click="downloadLegacyFont">
                     Unduh Gratis
                 </button>
                 <button v-if="isFree" type="button"
@@ -53,6 +60,7 @@
 
 <script>
 import { getFontAsset } from '@/core/collection/fontAssets';
+import FontDownloadApi from '@/core/api/fontDownload.api';
 
 export default {
     name: 'CollectionFontCard',
@@ -68,10 +76,24 @@ export default {
     data() {
         return {
             downloadError: '',
+            isDownloading: false,
         };
     },
 
     computed: {
+        downloadableFamilies() {
+            return Array.isArray(this.font.font_families)
+                ? this.font.font_families
+                    .map((family, index) => ({ ...family, index }))
+                    .filter(
+                    (family) =>
+                        family &&
+                        typeof family.name === 'string' &&
+                        typeof family.format === 'string',
+                )
+                : [];
+        },
+
         fontAsset() {
             return getFontAsset(this.font);
         },
@@ -94,7 +116,21 @@ export default {
     },
 
     methods: {
-        downloadFont() {
+        async downloadFontFamily(index, family) {
+            this.downloadError = '';
+            this.isDownloading = true;
+            try {
+                const filename = `${this.font.slug || this.font.name}-${family.name}.${family.format}`;
+                await FontDownloadApi.downloadFamily(this.font.id, index, filename);
+            } catch (error) {
+                console.error('Gagal mengunduh file font:', error);
+                this.downloadError = 'File font tidak dapat diunduh. Silakan coba lagi.';
+            } finally {
+                this.isDownloading = false;
+            }
+        },
+
+        downloadLegacyFont() {
             this.downloadError = '';
             if (!this.fontAsset) {
                 this.downloadError = 'Berkas font belum tersedia untuk diunduh.';

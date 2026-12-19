@@ -100,6 +100,17 @@
                     {{ cartLoadError }}
                 </p>
 
+                <p v-if="$route.query.payment === 'failed'" role="status"
+                    class="rounded border border-[#D1C9B8] bg-[#FAF8F5] px-4 py-3 text-sm text-[#121214]">
+                    <template v-if="$route.query.restore === 'failed'">
+                        Pembayaran gagal dan order telah dibatalkan. Sebagian font tidak dapat dipulihkan otomatis;
+                        periksa keranjang atau tambahkan kembali font yang diinginkan.
+                    </template>
+                    <template v-else>
+                        Pembayaran gagal. Order dan data payment telah dibatalkan, dan font pesanan dikembalikan ke keranjang.
+                    </template>
+                </p>
+
                 <!-- TABLE HEADER -->
                 <div class="flex items-center justify-between border-b border-[#E2E2E4] pb-3">
                     <span class="font-mono text-[11px] font-semibold uppercase tracking-wide text-[#68686C]">

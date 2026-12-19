@@ -47,11 +47,20 @@ export const ApiEndpoints = {
     validateCreatorRegistrationToken: "/auth/register-designer/validate",
     registerCreatorWithToken: "/auth/register-designer",
     adminPayments: "/admin/payments",
-    approvePaymentForTesting: (paymentId: string) =>
-        `/admin/payments/${encodeURIComponent(paymentId)}/approve-testing`,
+    approvePaymentManually: (paymentId: string) =>
+        `/admin/payments/${encodeURIComponent(paymentId)}/approve`,
+    rejectPayment: (paymentId: string) =>
+        `/admin/payments/${encodeURIComponent(paymentId)}/reject`,
     fonts: "/fonts",
-    fontBySlug: (slug: string) => `/fonts/${encodeURIComponent(slug)}`,
     orders: "/orders",
+    orderById: (id: string) => `/orders/${encodeURIComponent(id)}`,
+    pendingOrders: "/orders/pending",
+    orderBuyer: (id: string) => `/orders/${encodeURIComponent(id)}/buyer`,
+    paymentConfig: "/payments/config",
+    checkout: "/payments/checkout",
+    syncPaymentStatus: (orderId: string) =>
+        `/payments/sync/${encodeURIComponent(orderId)}`,
+    fontBySlug: (slug: string) => `/fonts/${encodeURIComponent(slug)}`,
     designers: "/designer",
     registerCreator: "/designer/register",
     designerRequests: "/designer/requests",
@@ -63,18 +72,13 @@ export const ApiEndpoints = {
         `/fonts/review-queue/${encodeURIComponent(id)}`,
     fontReviewFamilyPreview: (id: string, index: number) =>
         `/fonts/review-queue/${encodeURIComponent(id)}/families/${index}/preview`,
-    submitFont: (id: string) => `/fonts/${encodeURIComponent(id)}/submit`,
-    reviewFont: (id: string) => `/fonts/${encodeURIComponent(id)}/review`,
     fontFamilyFile: (id: string, index: number) =>
         `/fonts/${encodeURIComponent(id)}/families/${index}/file`,
+    submitFont: (id: string) => `/fonts/${encodeURIComponent(id)}/submit`,
+    reviewFont: (id: string) => `/fonts/${encodeURIComponent(id)}/review`,
     collection: "/collections",
     collectionFontById: (fontId: string) =>
         `/collections/${encodeURIComponent(fontId)}`,
-    orderById: (id: string) => `/orders/${encodeURIComponent(id)}`,
-    pendingOrders: "/orders/pending",
-    checkout: "/payments/checkout",
-    syncPaymentStatus: (orderId: string) =>
-        `/payments/sync/${encodeURIComponent(orderId)}`,
 } as const;
 
 export const Asset = `${ApiBaseUrl}${ApiEndpoints.fonts}`;
