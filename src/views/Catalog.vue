@@ -43,7 +43,8 @@
             </section>
             <section class="mx-auto w-full max-w-[1600px] px-4 py-9 sm:px-6 lg:px-20 lg:pb-16 lg:pt-9">
                 <div class="flex flex-col items-start gap-10 xl:flex-row">
-                    <aside class="flex w-full shrink-0 flex-col gap-7 xl:w-[248px]">
+                    <aside v-show="filtersOpen" id="catalog-filters"
+                        class="flex w-full shrink-0 flex-col gap-7 xl:w-[248px]">
 
                         <!-- Header Filter -->
                         <div class="flex items-center justify-between">
@@ -165,7 +166,24 @@
                                 </p>
                             </div>
 
-                            <div class="flex items-center gap-2">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button"
+                                    class="inline-flex items-center gap-2 rounded border border-[#E2E2E4] bg-white px-3 py-2 text-xs font-medium text-[#121214] transition-colors hover:border-[#121214]"
+                                    aria-controls="catalog-filters" :aria-expanded="filtersOpen"
+                                    @click="filtersOpen = !filtersOpen">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M4 7h10" />
+                                        <path d="M18 7h2" />
+                                        <path d="M4 17h2" />
+                                        <path d="M10 17h10" />
+                                        <circle cx="16" cy="7" r="2" />
+                                        <circle cx="8" cy="17" r="2" />
+                                    </svg>
+                                    {{ filtersOpen ? 'Tutup filter' : 'Tampilkan filter' }}
+                                </button>
+
                                 <label for="font-sort" class="text-xs text-[#68686C]">
                                     Urutkan:
                                 </label>
@@ -337,6 +355,7 @@ export default defineComponent({
             searchQuery: '',
             previewText: 'Lembut elok rumpun padi.',
             previewFontSize: 43,
+            filtersOpen: false,
 
             selectedPrice: 'all',
             selectedCategories: [],
@@ -347,15 +366,6 @@ export default defineComponent({
                 { label: 'Semua', value: 'all' },
                 { label: 'Gratis', value: 'free' },
                 { label: 'Berbayar', value: 'paid' },
-            ],
-
-            categoryOptions: [
-                'Serif tradisional',
-                'Sans modern',
-                'Display ekspresif',
-                'Aksara daerah',
-                'Kaligrafi & coretan',
-                'Display / Script',
             ],
 
             licenseOptions: [
@@ -379,7 +389,24 @@ export default defineComponent({
         await this.loadFonts();
     },
 
+    created() {
+        this.syncRouteFilters();
+    },
+
+    watch: {
+        '$route.query.category': 'syncRouteFilters',
+        '$route.query.search': 'syncRouteFilters',
+    },
+
     computed: {
+        categoryOptions() {
+            return [...new Set(
+                this.fonts
+                    .map((font) => font.category?.trim())
+                    .filter(Boolean),
+            )].sort((a, b) => a.localeCompare(b, 'id'));
+        },
+
         filteredFonts() {
             const query = this.searchQuery.trim().toLowerCase();
 
@@ -447,6 +474,21 @@ export default defineComponent({
     },
 
     methods: {
+        syncRouteFilters() {
+            const category = this.$route.query.category;
+            const search = this.$route.query.search;
+            this.selectedCategories = Array.isArray(category)
+                ? category.filter((value) => typeof value === 'string')
+                : typeof category === 'string' && category.trim()
+                    ? [category]
+                    : [];
+            this.searchQuery = Array.isArray(search)
+                ? search[0] ?? ''
+                : typeof search === 'string'
+                    ? search
+                    : '';
+        },
+
         async loadFonts() {
             this.fontLoadError = '';
             try {
@@ -472,6 +514,10 @@ export default defineComponent({
             this.selectedLicenses = [];
             this.searchQuery = '';
             this.sortBy = 'latest';
+
+            if (this.$route.query.category || this.$route.query.search) {
+                this.$router.replace({ name: 'catalog' });
+            }
         },
 
         formatPrice(price) {

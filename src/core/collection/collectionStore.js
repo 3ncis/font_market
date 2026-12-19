@@ -6,12 +6,12 @@ function isRecord(value) {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function normalizeFont(font) {
+function normalizeFont(font, fallbackId) {
     if (!isRecord(font)) {
         throw new TypeError('The collection API returned an invalid font.');
     }
 
-    const rawId = font.id ?? font._id;
+    const rawId = font.id ?? font._id ?? fallbackId;
     if (
         (typeof rawId !== 'string' && typeof rawId !== 'number') ||
         !String(rawId).trim()
@@ -61,7 +61,7 @@ async function getCollectionFont(item) {
                 ? item
                 : null;
     if (referencedFont) {
-        return normalizeFont(referencedFont);
+        return normalizeFont(referencedFont, item.font_id ?? item.fontId);
     }
 
     const rawId = item.font_id ?? item.fontId;

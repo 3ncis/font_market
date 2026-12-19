@@ -59,25 +59,42 @@
                     <path d="M5 21h14" />
                   </svg>
                 </button>
-                <button v-if="isFree && isInCollection" type="button"
-                  class="inline-flex items-center gap-2 rounded-md border border-[#121214] bg-white px-6 py-3 font-['Geist'] text-sm font-semibold text-[#121214] transition-colors hover:bg-[#EDE8DF] disabled:cursor-not-allowed disabled:opacity-50"
-                  :disabled="!fontAsset"
-                  :title="fontAsset ? 'Unduh berkas font' : 'Berkas font belum tersedia'"
-                  @click="downloadFreeFont">
-                  Unduh Font
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                    aria-hidden="true">
-                    <path d="M12 3v12" />
-                    <path d="m7 10 5 5 5-5" />
-                    <path d="M5 21h14" />
-                  </svg>
-                </button>
+                <template v-if="isFree && isInCollection">
+                  <button v-for="family in downloadableFamilies" :key="`${family.name}-${family.index}`"
+                    type="button"
+                    class="inline-flex items-center gap-2 rounded-md border border-[#121214] bg-white px-6 py-3 font-['Geist'] text-sm font-semibold text-[#121214] transition-colors hover:bg-[#EDE8DF] disabled:cursor-wait disabled:opacity-50"
+                    :disabled="isDownloadingFont"
+                    @click="downloadFreeFont(family.index, family)">
+                    {{ isDownloadingFont ? 'Mengunduh...' : `Unduh ${family.name}` }}
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                      aria-hidden="true">
+                      <path d="M12 3v12" />
+                      <path d="m7 10 5 5 5-5" />
+                      <path d="M5 21h14" />
+                    </svg>
+                  </button>
+                  <button v-if="!downloadableFamilies.length && fontAsset" type="button"
+                    class="inline-flex items-center gap-2 rounded-md border border-[#121214] bg-white px-6 py-3 font-['Geist'] text-sm font-semibold text-[#121214] transition-colors hover:bg-[#EDE8DF]"
+                    @click="downloadLegacyFont">
+                    Unduh Font
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                      aria-hidden="true">
+                      <path d="M12 3v12" />
+                      <path d="m7 10 5 5 5-5" />
+                      <path d="M5 21h14" />
+                    </svg>
+                  </button>
+                </template>
               </div>
               <div class="flex flex-col gap-1">
-                <p v-if="isFree && isInCollection && !fontAsset"
+                <p v-if="isFree && isInCollection && !downloadableFamilies.length && !fontAsset"
                   class="font-['Geist'] text-xs text-[#8F897F]">
                   Berkas font belum tersedia untuk diunduh.
+                </p>
+                <p v-if="fontDownloadError" role="alert" class="font-['Geist'] text-xs text-[#9A3D32]">
+                  {{ fontDownloadError }}
                 </p>
                 <RouterLink v-if="isFree && isInCollection" to="/collections"
                   class="w-fit font-['Geist'] text-xs font-medium text-[#68686C] underline underline-offset-4 transition hover:text-[#121214]">
@@ -270,6 +287,7 @@ import { useCartStore } from '@/core/cart/cartStore';
 import { useCollectionStore } from '@/core/collection/collectionStore';
 import { useAuthStore } from '@/core/auth/authStores';
 import { getFontAsset } from '@/core/collection/fontAssets';
+import FontDownloadApi from '@/core/api/fontDownload.api';
 
 export default defineComponent({
   name: 'FontDetailView',
@@ -280,6 +298,8 @@ export default defineComponent({
       isLoading: true,
       fontLoadError: '',
       isCollectionUpdating: false,
+      isDownloadingFont: false,
+      fontDownloadError: '',
       showAuthModal: false,
       collectionStore: useCollectionStore(),
       authStore: useAuthStore(),
@@ -357,6 +377,18 @@ export default defineComponent({
     fontAsset() {
       return this.font ? getFontAsset(this.font) : null
     },
+    downloadableFamilies() {
+      return Array.isArray(this.font?.font_families)
+        ? this.font.font_families
+          .map((family, index) => ({ ...family, index }))
+          .filter(
+          (family) =>
+            family &&
+            typeof family.name === 'string' &&
+            typeof family.format === 'string',
+        )
+        : []
+    },
     accountKey() {
       const user = this.authStore.currentUser;
       if (user?.id !== undefined && user?.id !== null) return `user-${user.id}`;
@@ -392,9 +424,22 @@ export default defineComponent({
         this.isCollectionUpdating = false;
       }
     },
-    downloadFreeFont() {
+    async downloadFreeFont(index, family) {
+      if (!this.font || !this.isFree || !this.isInCollection) return;
+      this.isDownloadingFont = true;
+      this.fontDownloadError = '';
+      try {
+        const filename = `${this.font.slug || this.font.name}-${family.name}.${family.format}`;
+        await FontDownloadApi.downloadFamily(this.font.id, index, filename);
+      } catch (error) {
+        console.error('Gagal mengunduh file font:', error);
+        this.fontDownloadError = 'File font tidak dapat diunduh. Silakan coba lagi.';
+      } finally {
+        this.isDownloadingFont = false;
+      }
+    },
+    downloadLegacyFont() {
       if (!this.font || !this.isFree || !this.isInCollection || !this.fontAsset) return;
-
       const link = document.createElement('a');
       link.href = this.fontAsset.url;
       link.download = this.fontAsset.filename;

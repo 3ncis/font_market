@@ -118,37 +118,24 @@ import AppLayout from '@/components/layout/applayout.vue';
 import ApiOrder from '@/core/api/order/order.api';
 
 function isPendingPaymentOrder(order) {
-    return (
-        order &&
+    return order &&
         typeof order === 'object' &&
         typeof order.id === 'string' &&
         order.status === 'pending' &&
         order.payment &&
-        order.payment.gateway_status === 'pending'
-    );
+        order.payment.gateway_status === 'pending';
 }
 
 export default defineComponent({
     name: 'PendingOrdersView',
     components: { AppLayout, RouterLink },
-
     data() {
-        return {
-            orders: [],
-            isLoading: true,
-            errorMessage: '',
-        };
+        return { orders: [], isLoading: true, errorMessage: '' };
     },
-
-    mounted() {
-        void this.loadOrders();
-    },
-
     methods: {
         async loadOrders() {
             this.isLoading = true;
             this.errorMessage = '';
-
             try {
                 const result = await ApiOrder.getPending();
                 if (!Array.isArray(result)) {
@@ -157,14 +144,12 @@ export default defineComponent({
                 this.orders = result.filter(isPendingPaymentOrder);
             } catch (error) {
                 console.error('Gagal memuat pembayaran berjalan:', error);
-                this.errorMessage =
-                    error?.response?.data?.message ||
+                this.errorMessage = error?.response?.data?.message ||
                     'Daftar pembayaran tidak dapat dimuat. Silakan coba kembali.';
             } finally {
                 this.isLoading = false;
             }
         },
-
         formatPrice(value) {
             return new Intl.NumberFormat('id-ID', {
                 style: 'currency',
@@ -172,7 +157,6 @@ export default defineComponent({
                 maximumFractionDigits: 0,
             }).format(Number(value) || 0);
         },
-
         formatDate(value) {
             const timestamp = Date.parse(value);
             if (!Number.isFinite(timestamp)) return '-';
@@ -181,17 +165,12 @@ export default defineComponent({
                 timeStyle: 'short',
             }).format(timestamp);
         },
-
         formatPaymentMethod(value) {
-            return (
-                {
-                    bank_transfer: 'Transfer bank',
-                    credit_card: 'Kartu kredit',
-                    e_wallet: 'E-wallet',
-                    qris: 'QRIS',
-                }[value] || 'Pembayaran'
-            );
+            return ({ bank_transfer: 'Transfer bank', qris: 'QRIS' }[value] || 'Pembayaran');
         },
+    },
+    mounted() {
+        void this.loadOrders();
     },
 });
 </script>

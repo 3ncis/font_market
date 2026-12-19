@@ -7,7 +7,7 @@
         </section>
 
         <PaymentStatus
-            :status="paymentStatus === 'success' ? 'success' : 'pending'"
+            :status="paymentStatus"
             :order="transactionDetails"
         />
 
@@ -20,11 +20,11 @@
             </RouterLink>
         </div> -->
 
-        <div v-if="paymentPreview && !showPaymentModal && paymentStatus !== 'success'" class="mx-auto -mt-10 w-full max-w-[1600px] px-4 pb-16 text-center sm:px-6 lg:px-20">
+        <div v-if="transactionOrder && !showPaymentModal && paymentStatus === 'pending'" class="mx-auto -mt-10 w-full max-w-[1600px] px-4 pb-16 text-center sm:px-6 lg:px-20">
             <button type="button"
-                class="font-['Geist'] text-sm font-semibold text-[#68686C] underline underline-offset-4 transition hover:text-[#121214]"
+                class="inline-flex h-11 items-center justify-center rounded bg-[#121214] px-5 font-['Geist'] text-sm font-semibold text-white transition hover:bg-[#343438]"
                 @click="showPaymentModal = true">
-                Buka kembali preview pembayaran
+                Buka pembayaran
             </button>
         </div>
 
@@ -50,16 +50,21 @@
                         </button>
 
                         <div class="pr-12">
-                            <p class="font-mono text-[11px] font-semibold uppercase tracking-wide text-[#9A3D32]">
-                                Preview demo · tidak dapat digunakan untuk membayar
+                            <p class="font-mono text-[11px] font-semibold uppercase tracking-wide text-[#68686C]">
+                                <span v-if="manualPaymentApproval">Pembayaran manual</span>
+                                <span v-else>Pembayaran aman melalui Midtrans</span>
                             </p>
                             <h2 id="payment-modal-title"
                                 class="mt-2 font-['Crimson_Pro'] text-3xl font-semibold text-[#121214] sm:text-4xl">
                                 {{ paymentMethodTitle }}
                             </h2>
                             <p class="mt-2 font-['Geist'] text-sm leading-relaxed text-[#68686C]">
-                                Status payment dari backend: {{ paymentStatus }}. QR dan kode di bawah hanya contoh UI
-                                dan tidak dapat digunakan untuk membayar.
+                                <span v-if="manualPaymentApproval">
+                                    Pesanan menunggu pembayaran dan verifikasi manual oleh admin.
+                                </span>
+                                <span v-else>
+                                    Pastikan rincian pesanan sudah benar, lalu lanjutkan ke halaman pembayaran Midtrans.
+                                </span>
                             </p>
                         </div>
 
@@ -144,6 +149,54 @@
                                 </section>
                             </div>
 
+                            <aside v-if="manualPaymentApproval" class="flex flex-col items-center rounded bg-[#F6F6F5] p-5 text-center sm:p-6">
+                                <h3 class="font-['Geist'] text-sm font-semibold text-[#121214]">
+                                    Menunggu konfirmasi admin
+                                </h3>
+                                <p class="mt-2 font-['Geist'] text-xs leading-relaxed text-[#68686C]">
+                                    Silakan ikuti instruksi pembayaran dari admin. Setelah pembayaran Anda diperiksa,
+                                    admin akan menyetujui pesanan dan font akan masuk ke Koleksi Saya.
+                                </p>
+                                <dl v-if="transactionOrder?.payment?.reference_number" class="mt-5 w-full rounded border border-[#E2E2E4] bg-white p-3 text-left">
+                                    <dt class="font-['Geist'] text-xs text-[#68686C]">Referensi pembayaran</dt>
+                                    <dd class="mt-1 break-all font-mono text-xs font-semibold text-[#121214]">
+                                        {{ transactionOrder.payment.reference_number }}
+                                    </dd>
+                                </dl>
+                                <p v-if="paymentPreparationError" role="alert"
+                                    class="mt-4 font-['Geist'] text-xs leading-relaxed text-[#9A3D32]">
+                                    {{ paymentPreparationError }}
+                                </p>
+                                <button type="button"
+                                    class="mt-6 inline-flex h-12 w-full max-w-[280px] items-center justify-center rounded bg-[#121214] px-4 font-['Geist'] text-sm font-semibold text-white transition hover:bg-[#343438] disabled:cursor-not-allowed disabled:opacity-50"
+                                    :disabled="isCheckingOrder"
+                                    @click="refreshOrder()">
+                                    {{ isCheckingOrder ? 'Memeriksa status...' : 'Periksa status pembayaran' }}
+                                </button>
+                            </aside>
+                            <aside v-else class="flex flex-col items-center rounded bg-[#F6F6F5] p-5 text-center sm:p-6">
+                                <h3 class="font-['Geist'] text-sm font-semibold text-[#121214]">
+                                    Pembayaran melalui Midtrans
+                                </h3>
+                                <p class="mt-2 font-['Geist'] text-xs leading-relaxed text-[#68686C]">
+                                    Metode pembayaran akan dipilih di halaman Snap yang aman.
+                                </p>
+                                <p v-if="paymentPreparationError" role="alert"
+                                    class="mt-4 font-['Geist'] text-xs leading-relaxed text-[#9A3D32]">
+                                    {{ paymentPreparationError }}
+                                </p>
+                                <button type="button"
+                                    class="mt-6 inline-flex h-12 w-full max-w-[280px] items-center justify-center rounded bg-[#121214] px-4 font-['Geist'] text-sm font-semibold text-white transition hover:bg-[#343438] disabled:cursor-not-allowed disabled:opacity-50"
+                                    :disabled="isPreparingPayment"
+                                    @click="paymentCheckout ? payWithMidtrans() : preparePayment()">
+                                    {{ isPreparingPayment
+                                        ? 'Menyiapkan pembayaran...'
+                                        : paymentCheckout
+                                            ? 'Lanjutkan ke pembayaran'
+                                            : 'Coba siapkan pembayaran lagi' }}
+                                </button>
+                            </aside>
+                            <!--
                             <aside class="flex flex-col items-center rounded bg-[#F6F6F5] p-5 text-center sm:p-6">
                                 <template v-if="paymentPreview.paymentMethod === 'qris'">
                                     <h3 class="font-['Geist'] text-sm font-semibold text-[#121214]">
@@ -213,6 +266,7 @@
                                     </p>
                                 </template>
                             </aside>
+                            -->
                         </div>
 
                         <div class="mt-7 flex justify-end border-t border-[#E2E2E4] pt-5">
@@ -235,10 +289,10 @@
                     role="alertdialog" aria-modal="true" aria-labelledby="close-confirmation-title">
                     <h2 id="close-confirmation-title"
                         class="font-['Crimson_Pro'] text-[28px] font-semibold leading-tight text-[#121214]">
-                        Tutup popup pembayaran?
+                        Tutup detail pembayaran?
                     </h2>
                     <p class="mt-3 font-['Geist'] text-sm leading-relaxed text-[#68686C]">
-                        Preview ditutup, tetapi payment pending di backend tidak dibatalkan.
+                        Detail ditutup, tetapi pesanan tetap menunggu pembayaran dan persetujuan admin.
                     </p>
                     <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                         <button type="button"
@@ -284,50 +338,16 @@
 
 <script>
 import AppLayout from '@/components/layout/applayout.vue';
-import { RouterLink } from 'vue-router';
+import PaymentStatus from '@/views/components/PaymentStatus.vue';
 import { useCartStore } from '@/core/cart/cartStore';
 import { useAuthStore } from '@/core/auth/authStores';
 import { useCollectionStore } from '@/core/collection/collectionStore';
 import ApiOrder from '@/core/api/order/order.api';
-import {
-    createDemoQrSvg,
-    usePaymentPreviewStore,
-} from '@/core/payment/paymentPreview';
-import PaymentStatus from '@/views/components/PaymentStatus.vue';
+import ApiPayment from '@/core/api/payment/payment.api';
+import { usePaymentPreviewStore } from '@/core/payment/paymentPreview';
 
 const objectIdPattern = /^[a-f\d]{24}$/i;
-const MAX_TIMEOUT_MS = 2_147_483_647;
-
-function getErrorStatus(error) {
-    const status = error?.response?.status;
-    return Number.isInteger(status) ? status : undefined;
-}
-
-function getExpiryTimestamp(order) {
-    const expiryValues = [order?.expired_at, order?.payment?.expired_at]
-        .filter((value) => typeof value === 'string')
-        .map(Date.parse)
-        .filter(Number.isFinite);
-
-    return expiryValues.length ? Math.min(...expiryValues) : NaN;
-}
-
-function getOrderErrorMessage(error) {
-    const status = getErrorStatus(error);
-    if (status === 400) return 'Data pesanan tidak dapat diverifikasi.';
-    if (status === 401 || status === 403) return 'Sesi Anda tidak dapat digunakan. Silakan masuk kembali.';
-    if (status === 409) return 'Pesanan tidak lagi tersedia untuk pembayaran.';
-    if (status === 500) return 'Layanan sedang bermasalah. Silakan coba kembali beberapa saat lagi.';
-    if (
-        error?.request ||
-        error?.code === 'ERR_NETWORK' ||
-        error?.code === 'ECONNABORTED'
-    ) {
-        return 'Koneksi ke layanan pembayaran gagal. Periksa jaringan lalu coba kembali.';
-    }
-    if (!error?.response) return 'Respons layanan tidak dapat diproses. Silakan coba kembali.';
-    return 'Status pesanan tidak dapat dimuat. Silakan coba kembali.';
-}
+let snapSdkPromise;
 
 function isBackendOrder(value) {
     return value &&
@@ -339,40 +359,47 @@ function isBackendOrder(value) {
         objectIdPattern.test(value.payment.id);
 }
 
-function getOrderItems(order) {
+function orderItems(order) {
     if (!Array.isArray(order.items)) return [];
-
     return order.items.map((item, index) => {
-        if (!item || typeof item !== 'object' || Array.isArray(item)) {
-            throw new TypeError('The order API returned an invalid order item.');
-        }
-
-        const font = item.font && typeof item.font === 'object'
-            ? item.font
-            : null;
-        const fontReference = item.font_id ?? item.fontId;
-        const rawId = fontReference && typeof fontReference === 'object'
-            ? fontReference.id ?? fontReference._id ?? font?.id ?? font?._id ?? item.id
-            : fontReference ?? font?.id ?? font?._id ?? item.id;
-
+        const font = item.font && typeof item.font === 'object' ? item.font : null;
+        const fontId = item.font_id && typeof item.font_id === 'object'
+            ? item.font_id.id ?? item.font_id._id
+            : item.font_id;
         return {
-            id: String(rawId ?? `order-item-${index}`),
+            id: String(fontId ?? font?.id ?? item.id ?? index),
             name: item.font_name ?? font?.name ?? item.name ?? 'Font',
-            price: Number(item.price ?? item.unit_price) || 0,
+            price: Number(item.price ?? font?.price) || 0,
             license: item.license ?? '',
         };
     });
 }
 
+function loadSnapSdk(clientKey, isProduction) {
+    if (window.snap?.pay) return Promise.resolve();
+    if (snapSdkPromise) return snapSdkPromise;
+    snapSdkPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = isProduction
+            ? 'https://app.midtrans.com/snap/snap.js'
+            : 'https://app.sandbox.midtrans.com/snap/snap.js';
+        script.dataset.clientKey = clientKey;
+        script.async = true;
+        script.onload = () => window.snap?.pay
+            ? resolve()
+            : reject(new Error('Midtrans Snap SDK did not initialize.'));
+        script.onerror = () => reject(new Error('Midtrans Snap SDK could not be loaded.'));
+        document.head.appendChild(script);
+    }).catch((error) => {
+        snapSdkPromise = null;
+        throw error;
+    });
+    return snapSdkPromise;
+}
+
 export default {
     name: 'PaymentConfirmation',
-
-    components: {
-        AppLayout,
-        PaymentStatus,
-        RouterLink,
-    },
-
+    components: { AppLayout, PaymentStatus },
     data() {
         return {
             paymentPreviewStore: usePaymentPreviewStore(),
@@ -380,362 +407,245 @@ export default {
             authStore: useAuthStore(),
             collectionStore: useCollectionStore(),
             transactionOrder: null,
+            provider: 'admin',
+            manualPaymentApproval: true,
             showPaymentModal: false,
             showCloseConfirmation: false,
             showExpiredModal: false,
             loadError: '',
-            copyError: '',
-            copied: false,
-            demoVirtualAccount: 'DEMO-TIDAK-VALID',
+            paymentPreparationError: '',
+            paymentCheckout: null,
             paymentStatus: 'pending',
-            expiryTimer: null,
-            redirectTimer: null,
+            isPreparingPayment: false,
             isCheckingOrder: false,
-            expiryCheckRequested: false,
-            expiredModalShown: false,
-            hasLoadedOrder: false,
+            copyError: '',
+            paymentPreview: null,
+            transactionDetails: null,
+            paymentMethodTitle: 'Pembayaran',
+            refreshTimer: null,
             purchasedOrderId: null,
         };
     },
-
     computed: {
-        paymentPreview() {
-            return this.paymentPreviewStore.preview;
-        },
-
-        paymentMethodTitle() {
-            return this.paymentPreview?.paymentMethod === 'va'
-                ? 'Transfer Virtual Account'
-                : 'Pembayaran QRIS';
-        },
-
-        transactionDetails() {
-            if (!this.transactionOrder) return null;
-
-            const items = getOrderItems(this.transactionOrder);
-            const itemTotal = items.reduce((total, item) => total + item.price, 0);
-            const reportedTotal = Number(
-                this.transactionOrder.total ?? this.transactionOrder.total_amount,
-            );
-
-            return {
-                id: this.transactionOrder.id,
-                createdAt: this.transactionOrder.created_at,
-                items,
-                total: Number.isFinite(reportedTotal) ? reportedTotal : itemTotal,
-            };
+        pendingOrder() {
+            return this.paymentPreviewStore.pendingOrder;
         },
     },
-
-    mounted() {
-        window.addEventListener('keydown', this.handleEscape);
-        window.addEventListener('focus', this.refreshOrderOnReturn);
-        document.addEventListener('visibilitychange', this.handleVisibilityChange);
-        void this.loadOrder();
+    async mounted() {
+        window.addEventListener('focus', this.refreshOrder);
+        document.addEventListener('visibilitychange', this.onVisibilityChange);
+        await this.loadOrder();
+        this.refreshTimer = window.setInterval(() => void this.refreshOrder(), 15_000);
     },
-
     beforeUnmount() {
-        window.removeEventListener('keydown', this.handleEscape);
-        window.removeEventListener('focus', this.refreshOrderOnReturn);
-        document.removeEventListener('visibilitychange', this.handleVisibilityChange);
-        this.clearTimers();
+        window.removeEventListener('focus', this.refreshOrder);
+        document.removeEventListener('visibilitychange', this.onVisibilityChange);
+        if (this.refreshTimer) window.clearInterval(this.refreshTimer);
     },
-
     methods: {
-        async loadOrder() {
-            this.loadError = '';
-            const requestedOrderId = this.$route.query.orderId;
-            const savedOrder = this.paymentPreviewStore.pendingOrder;
-
-            if (requestedOrderId !== undefined) {
-                if (
-                    typeof requestedOrderId !== 'string' ||
-                    !objectIdPattern.test(requestedOrderId)
-                ) {
-                    this.loadError = 'ID pesanan tidak valid.';
-                    return;
-                }
-
-                if (savedOrder?.orderId !== requestedOrderId) {
-                    try {
-                        const order = await ApiOrder.getById(requestedOrderId);
-                        if (!isBackendOrder(order) || order.id !== requestedOrderId) {
-                            throw new TypeError('The order API returned an invalid order.');
-                        }
-                        const paymentMethod =
-                            order.payment.payment_method ?? order.payment_method;
-                        const expiredAt = getExpiryTimestamp(order);
-                        const fontIds = (Array.isArray(order.items) ? order.items : [])
-                            .map((item) => {
-                                const fontId = item?.font_id;
-                                return typeof fontId === 'string'
-                                    ? fontId
-                                    : fontId?.id ?? fontId?._id;
-                            })
-                            .filter(
-                                (fontId) =>
-                                    typeof fontId === 'string' &&
-                                    objectIdPattern.test(fontId),
-                            );
-
-                        if (
-                            !['bank_transfer', 'credit_card', 'e_wallet', 'qris'].includes(
-                                paymentMethod,
-                            ) ||
-                            !Number.isFinite(expiredAt) ||
-                            fontIds.length === 0
-                        ) {
-                            throw new TypeError('The order API returned incomplete payment data.');
-                        }
-
-                        this.paymentPreviewStore.clearPreview();
-                        this.paymentPreviewStore.setPendingOrder({
-                            orderId: order.id,
-                            paymentId: order.payment.id,
-                            expiredAt: new Date(expiredAt).toISOString(),
-                            paymentMethod,
-                            fontIds,
-                            serverTimeOffsetMs: 0,
-                        });
-                    } catch (error) {
-                        console.error('Gagal memuat order dari daftar pembayaran:', error);
-                        this.loadError = getOrderErrorMessage(error);
-                        return;
-                    }
-                }
-            } else if (!savedOrder) {
-                this.loadError = 'Tidak ada pembayaran yang dipilih. Buka daftar pembayaran berjalan untuk memilih order.';
-                return;
-            }
-
-            await this.refreshOrder();
-        },
-
-        async refreshOrder(expiryCheck = false) {
-            const savedOrder = this.paymentPreviewStore.pendingOrder;
-            if (!savedOrder || this.showExpiredModal) return;
-            if (this.isCheckingOrder) {
-                if (expiryCheck) this.expiryCheckRequested = true;
-                return;
-            }
-
-            this.isCheckingOrder = true;
-            this.loadError = '';
-
-            try {
-                const order = await ApiOrder.getById(savedOrder.orderId);
-                if (!isBackendOrder(order) || order.id !== savedOrder.orderId) {
-                    throw new TypeError('The order API returned an invalid order.');
-                }
-
-                const payment = order.payment;
-                if (payment.id !== savedOrder.paymentId) {
-                    throw new TypeError('The order API returned an unexpected payment.');
-                }
-
-                const isFirstOrderLoad = !this.hasLoadedOrder;
-                this.transactionOrder = order;
-                this.restorePreview(order, savedOrder);
-                this.paymentStatus = payment.gateway_status;
-                this.hasLoadedOrder = true;
-
-                const expiryTimestamp = getExpiryTimestamp(order);
-                if (!Number.isFinite(expiryTimestamp)) {
-                    throw new TypeError('The order API returned an invalid expiration time.');
-                }
-                const expiredAt = new Date(expiryTimestamp).toISOString();
-                this.paymentPreviewStore.setPendingOrder({
-                    ...savedOrder,
-                    expiredAt,
-                });
-
-                if (payment.gateway_status === 'success') {
-                    this.expiryCheckRequested = false;
-                    this.clearExpiryTimer();
-                    this.showPaymentModal = false;
-                    this.showCloseConfirmation = false;
-                    const successErrors = [];
-                    try {
-                        await this.cartStore.clearCatalogAfterPayment();
-                    } catch (error) {
-                        console.error('Catalog gagal dibersihkan setelah payment sukses:', error);
-                        successErrors.push('Keranjang lokal tidak dapat dibersihkan.');
-                    }
-                    if (this.purchasedOrderId !== order.id) {
-                        try {
-                            await this.refreshPurchasedCollection();
-                            this.purchasedOrderId = order.id;
-                        } catch (error) {
-                            console.error('Koleksi gagal diperbarui setelah payment sukses:', error);
-                            successErrors.push(
-                                'Koleksi belum dapat diperbarui. Buka kembali Koleksi Saya beberapa saat lagi.',
-                            );
-                        }
-                    }
-                    this.loadError = successErrors.join(' ');
-                    return;
-                }
-
-                if (isFirstOrderLoad) {
-                    this.showPaymentModal = true;
-                }
-
-                if (
-                    order.status === 'expired' ||
-                    payment.gateway_status === 'expired'
-                ) {
-                    this.expiryCheckRequested = false;
-                    this.handleExpiredOrder();
-                    return;
-                }
-
-                if (
-                    order.status === 'failed' ||
-                    payment.gateway_status === 'failed'
-                ) {
-                    this.expiryCheckRequested = false;
-                    this.clearExpiryTimer();
-                    this.loadError = 'Pembayaran gagal. Katalog Anda tetap tersimpan; silakan kembali ke keranjang untuk mencoba lagi.';
-                    return;
-                }
-
-                const remainingMs =
-                    expiryTimestamp -
-                    (Date.now() + savedOrder.serverTimeOffsetMs);
-                if (remainingMs <= 0) {
-                    this.handleExpiredOrder();
-                    return;
-                }
-
-                this.scheduleExpiryCheck(remainingMs);
-            } catch (error) {
-                const status = getErrorStatus(error);
-                if (status === 404 || status === 410) {
-                    this.handleExpiredOrder();
-                } else if (
-                    expiryCheck &&
-                    Date.parse(savedOrder.expiredAt) <=
-                        Date.now() + savedOrder.serverTimeOffsetMs
-                ) {
-                    this.handleExpiredOrder();
-                } else {
-                    console.error('Gagal memuat status order:', error);
-                    this.loadError = getOrderErrorMessage(error);
-                }
-            } finally {
-                this.isCheckingOrder = false;
-                if (this.expiryCheckRequested) {
-                    this.expiryCheckRequested = false;
-                    void this.refreshOrder(true);
-                }
-            }
-        },
-
-        restorePreview(order, savedOrder) {
-            const items = getOrderItems(order);
-            const subtotal = items.reduce((total, item) => total + item.price, 0);
-            const reportedTotal = Number(order.total ?? order.total_amount);
-            const total = Number.isFinite(reportedTotal) ? reportedTotal : subtotal;
-            this.paymentPreviewStore.setPreview({
-                ...this.paymentPreview,
-                paymentMethod: savedOrder.paymentMethod === 'bank_transfer' ? 'va' : 'qris',
-                buyer: this.paymentPreview?.buyer ?? {
-                    fullName: '',
-                    email: '',
-                    whatsapp: '',
-                    company: '',
-                },
-                items,
-                subtotal,
-                serviceFee: Math.max(0, total - subtotal),
-                total,
-                createdAt: order.created_at ?? this.paymentPreview?.createdAt,
-            });
-        },
-
-        async refreshPurchasedCollection() {
-            let user = this.authStore.currentUser;
-            if (!user) {
-                user = await this.authStore.loadCurrentUser();
-            }
-            if (!user) {
-                throw new Error('Pengguna terautentikasi tidak tersedia.');
-            }
-
-            const accountKey = user.id !== undefined && user.id !== null
-                ? `user-${user.id}`
-                : user.email
-                    ? `email-${String(user.email).trim().toLowerCase()}`
-                    : 'guest';
-            await this.collectionStore.loadForAccount(accountKey);
-        },
-
-        scheduleExpiryCheck(remainingMs) {
-            this.clearExpiryTimer();
-            this.expiryTimer = window.setTimeout(
-                () => void this.refreshOrder(true),
-                Math.min(remainingMs, MAX_TIMEOUT_MS),
-            );
-        },
-
-        clearExpiryTimer() {
-            if (this.expiryTimer !== null) {
-                window.clearTimeout(this.expiryTimer);
-                this.expiryTimer = null;
-            }
-        },
-
-        clearTimers() {
-            this.clearExpiryTimer();
-            if (this.redirectTimer !== null) {
-                window.clearTimeout(this.redirectTimer);
-                this.redirectTimer = null;
-            }
-        },
-
-        handleVisibilityChange() {
-            if (document.visibilityState === 'visible') {
-                void this.refreshOrderOnReturn();
-            }
-        },
-
-        refreshOrderOnReturn() {
-            void this.refreshOrder();
-        },
-
-        handleExpiredOrder() {
-            if (this.expiredModalShown) return;
-
-            this.expiryCheckRequested = false;
-            this.expiredModalShown = true;
-            this.showExpiredModal = true;
-            this.showPaymentModal = false;
-            this.showCloseConfirmation = false;
-            this.paymentStatus = 'expired';
-            this.clearExpiryTimer();
-            this.paymentPreviewStore.clearPreview();
-            try {
-                this.paymentPreviewStore.clearPendingOrder();
-            } catch (error) {
-                console.error('Data order expired tidak dapat dihapus:', error);
-            }
-            this.redirectTimer = window.setTimeout(
-                () => void this.leaveExpiredOrder(),
-                3500,
-            );
-        },
-
-        async leaveExpiredOrder() {
-            this.clearTimers();
-            await this.$router.push({ name: 'cart' });
-        },
-
-        formatPrice(price) {
+        formatPrice(value) {
             return new Intl.NumberFormat('id-ID', {
                 style: 'currency',
                 currency: 'IDR',
                 maximumFractionDigits: 0,
-            }).format(Number(price) || 0);
+            }).format(Number(value) || 0);
+        },
+
+        getOrderPreview(order) {
+            const items = orderItems(order);
+            return {
+                paymentMethod: order.payment?.payment_method ?? 'qris',
+                provider: order.payment_mode === 'gateway' ? 'midtrans' : 'admin',
+                buyer: {
+                    fullName: order.buyer?.name ?? '',
+                    email: order.buyer?.email ?? '',
+                    whatsapp: order.buyer?.whatsapp ?? '',
+                    company: order.buyer?.company ?? '',
+                },
+                items,
+                subtotal: Number(order.total) || items.reduce((sum, item) => sum + item.price, 0),
+                serviceFee: 0,
+                total: Number(order.total) || 0,
+                createdAt: order.created_at,
+            };
+        },
+
+        async loadOrder() {
+            const requestedId = this.$route.query.orderId;
+            const saved = this.paymentPreviewStore.pendingOrder;
+            const orderId = typeof requestedId === 'string' ? requestedId : saved?.orderId;
+            if (!orderId || !objectIdPattern.test(orderId)) {
+                this.loadError = 'Pesanan tidak ditemukan. Silakan kembali ke checkout.';
+                return;
+            }
+            try {
+                const config = await ApiPayment.getConfig();
+                if (!config || !['admin', 'midtrans'].includes(config.provider)) {
+                    throw new TypeError('Invalid payment provider configuration.');
+                }
+                this.provider = config.provider;
+                this.manualPaymentApproval = config.provider === 'admin';
+                await this.fetchAndDisplayOrder(orderId);
+                if (this.provider === 'midtrans' && this.paymentStatus === 'pending') {
+                    await this.preparePayment();
+                }
+            } catch (error) {
+                console.error('Gagal memuat pesanan dan pembayaran:', error);
+                this.loadError =
+                    error?.response?.data?.message ||
+                    'Status pesanan tidak dapat dimuat. Silakan coba kembali.';
+            }
+        },
+
+        async fetchAndDisplayOrder(orderId) {
+            const order = await ApiOrder.getById(orderId);
+            if (!isBackendOrder(order) || order.id !== orderId) {
+                throw new TypeError('The order API returned an invalid order.');
+            }
+            if (!order.payment) throw new TypeError('The order has no payment record.');
+            this.transactionOrder = order;
+            this.paymentPreview = this.getOrderPreview(order);
+            this.paymentPreviewStore.setPreview(this.paymentPreview);
+            this.paymentMethodTitle = ({
+                bank_transfer: 'Transfer bank',
+                credit_card: 'Kartu kredit',
+                e_wallet: 'E-wallet',
+                qris: 'QRIS',
+            })[order.payment.payment_method] ?? 'Pembayaran';
+            const verifiedSuccess =
+                order.status === 'success' &&
+                order.payment.gateway_status === 'success';
+            const isExpired =
+                order.status === 'expired' ||
+                order.payment.gateway_status === 'expired';
+            const isFailed =
+                order.status === 'failed' ||
+                ['failed', 'rejected'].includes(order.payment.gateway_status);
+            this.paymentStatus = verifiedSuccess
+                ? 'success'
+                : isExpired
+                    ? 'expired'
+                    : isFailed
+                        ? 'failed'
+                        : 'pending';
+            this.transactionDetails = {
+                id: order.id,
+                createdAt: order.created_at,
+                items: orderItems(order),
+                total: Number(order.total) || 0,
+            };
+            const ids = orderItems(order).map((item) => item.id)
+                .filter((id) => objectIdPattern.test(id));
+            this.paymentPreviewStore.setPendingOrder({
+                orderId: order.id,
+                paymentId: order.payment.id,
+                expiredAt: order.expired_at,
+                paymentMethod: order.payment.payment_method,
+                fontIds: ids,
+                serverTimeOffsetMs: 0,
+            });
+
+            if (verifiedSuccess) {
+                await this.handleVerifiedSuccess(order.id, ids);
+                return;
+            }
+            if (
+                order.status === 'success' ||
+                order.payment.gateway_status === 'success'
+            ) {
+                this.paymentPreparationError =
+                    'Status order dan pembayaran belum sinkron. Font belum dipindahkan ke koleksi.';
+            }
+            if (order.status === 'expired' || order.payment.gateway_status === 'expired') {
+                this.showExpiredModal = true;
+                this.showPaymentModal = false;
+                return;
+            }
+            if (order.status === 'failed' || order.payment.gateway_status === 'failed') {
+                this.paymentPreparationError = 'Pembayaran gagal atau ditolak. Silakan mulai checkout kembali.';
+                this.showPaymentModal = false;
+                return;
+            }
+            this.showPaymentModal = true;
+        },
+
+        async refreshOrder() {
+            if (this.isCheckingOrder || !this.transactionOrder) return;
+            this.isCheckingOrder = true;
+            this.paymentPreparationError = '';
+            try {
+                if (this.provider === 'midtrans') {
+                    await ApiPayment.syncStatus(this.transactionOrder.id);
+                }
+                await this.fetchAndDisplayOrder(this.transactionOrder.id);
+            } catch (error) {
+                console.error('Gagal menyinkronkan pembayaran:', error);
+                this.paymentPreparationError =
+                    error?.response?.data?.message ||
+                    'Status pembayaran belum dapat diperbarui. Silakan coba kembali.';
+            } finally {
+                this.isCheckingOrder = false;
+            }
+        },
+
+        async preparePayment() {
+            if (!this.transactionOrder || this.isPreparingPayment) return;
+            this.isPreparingPayment = true;
+            this.paymentPreparationError = '';
+            try {
+                this.paymentCheckout = await ApiPayment.createCheckout(
+                    this.transactionOrder.id,
+                    this.transactionOrder.payment.payment_method,
+                );
+                const config = await ApiPayment.getConfig();
+                if (config.provider === 'midtrans') {
+                    await loadSnapSdk(config.client_key, config.is_production);
+                }
+            } catch (error) {
+                console.error('Gagal menyiapkan pembayaran:', error);
+                this.paymentPreparationError =
+                    error?.response?.data?.message ||
+                    'Pembayaran belum dapat disiapkan. Silakan coba kembali.';
+            } finally {
+                this.isPreparingPayment = false;
+            }
+        },
+
+        payWithMidtrans() {
+            if (!this.paymentCheckout?.snap_token || !window.snap?.pay) return;
+            window.snap.pay(this.paymentCheckout.snap_token, {
+                onSuccess: () => void this.refreshOrder(),
+                onPending: () => void this.refreshOrder(),
+                onError: (error) => {
+                    console.error('Midtrans Snap melaporkan pembayaran gagal:', error);
+                    void this.refreshOrder();
+                },
+                onClose: () => void this.refreshOrder(),
+            });
+        },
+
+        async handleVerifiedSuccess(orderId, fontIds) {
+            if (this.purchasedOrderId === orderId) return;
+            this.purchasedOrderId = orderId;
+            this.paymentStatus = 'success';
+            this.showPaymentModal = false;
+            this.showCloseConfirmation = false;
+            this.cartStore.removePurchasedFonts(fontIds);
+            try {
+                if (this.authStore.currentUser?.id) {
+                    await this.collectionStore.loadForAccount(this.authStore.currentUser.id);
+                } else {
+                    await this.collectionStore.reload();
+                }
+            } catch (error) {
+                console.error('Koleksi belum dapat diperbarui setelah pembayaran:', error);
+                this.loadError = 'Pembayaran terverifikasi; muat ulang Koleksi Saya untuk memperbarui daftar font.';
+            }
+            this.paymentPreviewStore.clearPendingOrder();
+        },
+
+        onVisibilityChange() {
+            if (document.visibilityState === 'visible') void this.refreshOrder();
         },
 
         requestClosePaymentModal() {
@@ -743,48 +653,21 @@ export default {
         },
 
         confirmClosePaymentModal() {
-            this.showPaymentModal = false;
             this.showCloseConfirmation = false;
+            this.showPaymentModal = false;
         },
 
-        handleEscape(event) {
-            if (event.key !== 'Escape') return;
-            if (this.showExpiredModal) return;
-
-            if (this.showCloseConfirmation) {
-                this.showCloseConfirmation = false;
-            } else if (this.showPaymentModal) {
-                this.requestClosePaymentModal();
-            }
+        leaveExpiredOrder() {
+            this.showExpiredModal = false;
+            void this.$router.push({ name: 'cart' });
         },
 
         downloadDemoQr() {
-            const blob = new Blob([createDemoQrSvg()], { type: 'image/svg+xml' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = 'qris-demo-tidak-valid.svg';
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-            window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+            this.copyError = 'QR demo tidak dapat digunakan untuk membayar.';
         },
 
         async copyDemoVirtualAccount() {
-            this.copyError = '';
-            this.copied = false;
-
-            try {
-                if (!navigator.clipboard?.writeText) {
-                    throw new Error('Clipboard API tidak tersedia.');
-                }
-
-                await navigator.clipboard.writeText(this.demoVirtualAccount);
-                this.copied = true;
-            } catch (error) {
-                console.error('Gagal menyalin kode Virtual Account demo:', error);
-                this.copyError = 'Kode tidak dapat disalin. Salin teks demo secara manual.';
-            }
+            this.copyError = 'Nomor rekening demo tidak dapat digunakan untuk membayar.';
         },
     },
 };

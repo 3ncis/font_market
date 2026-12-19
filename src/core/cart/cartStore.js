@@ -47,6 +47,11 @@ function readCatalog() {
 
 function persistCatalog(items) {
     if (typeof window === 'undefined') return;
+    if (items.length === 0) {
+        window.localStorage.removeItem(CATALOG_STORAGE_KEY);
+        return;
+    }
+
     window.localStorage.setItem(CATALOG_STORAGE_KEY, JSON.stringify(items));
 }
 
@@ -121,6 +126,19 @@ export const useCartStore = defineStore('cart', {
             this.items = items;
         },
 
+        removePurchasedFonts(fontIds) {
+            if (
+                !Array.isArray(fontIds) ||
+                fontIds.some((id) => typeof id !== 'string' || !id.trim())
+            ) {
+                throw new TypeError('A list of purchased font IDs is required.');
+            }
+            const purchasedIds = new Set(fontIds);
+            const items = this.items.filter((item) => !purchasedIds.has(item.id));
+            persistCatalog(items);
+            this.items = items;
+        },
+
         updateLicense(id, license) {
             if (!cartLicenseOptions.includes(license)) return;
 
@@ -130,18 +148,6 @@ export const useCartStore = defineStore('cart', {
             if (items.some((item, index) => item !== this.items[index])) {
                 persistCatalog(items);
                 this.items = items;
-            }
-        },
-
-        clearCatalogAfterPayment() {
-            this.items = [];
-            if (typeof window === 'undefined') return;
-
-            try {
-                window.localStorage.removeItem(CATALOG_STORAGE_KEY);
-            } catch (error) {
-                console.error('Catalog lokal tidak dapat dihapus:', error);
-                throw error;
             }
         },
     },
