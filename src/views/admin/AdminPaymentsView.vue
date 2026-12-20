@@ -113,6 +113,7 @@ function paymentMethodLabel(method: string) {
         qris: "QRIS",
         credit_card: "Kartu kredit",
         e_wallet: "E-wallet",
+        midtrans: "Midtrans (pilih di Snap)",
     };
     return labels[method] ?? method;
 }

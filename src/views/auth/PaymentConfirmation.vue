@@ -23,8 +23,8 @@
         <div v-if="transactionOrder && !showPaymentModal && paymentStatus === 'pending'" class="mx-auto -mt-10 w-full max-w-[1600px] px-4 pb-16 text-center sm:px-6 lg:px-20">
             <button type="button"
                 class="inline-flex h-11 items-center justify-center rounded bg-[#121214] px-5 font-['Geist'] text-sm font-semibold text-white transition hover:bg-[#343438]"
-                @click="showPaymentModal = true">
-                Buka pembayaran
+                @click="resumePayment">
+                Lanjutkan pembayaran
             </button>
         </div>
 
@@ -32,6 +32,18 @@
             class="mx-auto mb-8 w-[calc(100%-2rem)] max-w-[1440px] rounded border border-[#D9A49D] bg-[#FFF8F6] px-4 py-3 font-['Geist'] text-sm text-[#9A3D32] sm:w-[calc(100%-3rem)] lg:w-[calc(100%-10rem)]">
             {{ loadError }}
         </p>
+
+        <div v-if="paymentPreparationError" role="alert"
+            class="mx-auto mb-8 flex w-[calc(100%-2rem)] max-w-[1440px] flex-col gap-3 rounded border border-[#D9A49D] bg-[#FFF8F6] px-4 py-3 sm:w-[calc(100%-3rem)] lg:w-[calc(100%-10rem)]">
+            <p class="font-['Geist'] text-sm text-[#9A3D32]">
+                {{ paymentPreparationError }}
+            </p>
+            <button v-if="transactionOrder && paymentStatus === 'pending'" type="button"
+                class="w-fit font-['Geist'] text-sm font-semibold text-[#121214] underline underline-offset-4 disabled:opacity-50"
+                :disabled="isCheckingOrder" @click="refreshOrder()">
+                {{ isCheckingOrder ? 'Memeriksa status...' : 'Coba periksa status lagi' }}
+            </button>
+        </div>
 
         <Teleport to="body">
             <Transition enter-active-class="transition-opacity duration-200" enter-from-class="opacity-0"
@@ -63,7 +75,7 @@
                                     Pesanan menunggu pembayaran dan verifikasi manual oleh admin.
                                 </span>
                                 <span v-else>
-                                    Pastikan rincian pesanan sudah benar, lalu lanjutkan ke halaman pembayaran Midtrans.
+                                    Pilih metode pembayaran di jendela Midtrans yang aman untuk menyelesaikan transaksi.
                                 </span>
                             </p>
                         </div>
@@ -179,7 +191,7 @@
                                     Pembayaran melalui Midtrans
                                 </h3>
                                 <p class="mt-2 font-['Geist'] text-xs leading-relaxed text-[#68686C]">
-                                    Metode pembayaran akan dipilih di halaman Snap yang aman.
+                                    Pilih metode pembayaran di jendela Snap yang aman.
                                 </p>
                                 <p v-if="paymentPreparationError" role="alert"
                                     class="mt-4 font-['Geist'] text-xs leading-relaxed text-[#9A3D32]">
@@ -188,7 +200,7 @@
                                 <button type="button"
                                     class="mt-6 inline-flex h-12 w-full max-w-[280px] items-center justify-center rounded bg-[#121214] px-4 font-['Geist'] text-sm font-semibold text-white transition hover:bg-[#343438] disabled:cursor-not-allowed disabled:opacity-50"
                                     :disabled="isPreparingPayment"
-                                    @click="paymentCheckout ? payWithMidtrans() : preparePayment()">
+                                    @click="resumePayment">
                                     {{ isPreparingPayment
                                         ? 'Menyiapkan pembayaran...'
                                         : paymentCheckout
@@ -345,9 +357,9 @@ import { useCollectionStore } from '@/core/collection/collectionStore';
 import ApiOrder from '@/core/api/order/order.api';
 import ApiPayment from '@/core/api/payment/payment.api';
 import { usePaymentPreviewStore } from '@/core/payment/paymentPreview';
+import { loadMidtransSnap } from '@/core/payment/midtransSnap';
 
 const objectIdPattern = /^[a-f\d]{24}$/i;
-let snapSdkPromise;
 
 function isBackendOrder(value) {
     return value &&
@@ -373,28 +385,6 @@ function orderItems(order) {
             license: item.license ?? '',
         };
     });
-}
-
-function loadSnapSdk(clientKey, isProduction) {
-    if (window.snap?.pay) return Promise.resolve();
-    if (snapSdkPromise) return snapSdkPromise;
-    snapSdkPromise = new Promise((resolve, reject) => {
-        const script = document.createElement('script');
-        script.src = isProduction
-            ? 'https://app.midtrans.com/snap/snap.js'
-            : 'https://app.sandbox.midtrans.com/snap/snap.js';
-        script.dataset.clientKey = clientKey;
-        script.async = true;
-        script.onload = () => window.snap?.pay
-            ? resolve()
-            : reject(new Error('Midtrans Snap SDK did not initialize.'));
-        script.onerror = () => reject(new Error('Midtrans Snap SDK could not be loaded.'));
-        document.head.appendChild(script);
-    }).catch((error) => {
-        snapSdkPromise = null;
-        throw error;
-    });
-    return snapSdkPromise;
 }
 
 export default {
@@ -454,7 +444,7 @@ export default {
         getOrderPreview(order) {
             const items = orderItems(order);
             return {
-                paymentMethod: order.payment?.payment_method ?? 'qris',
+                paymentMethod: order.payment?.payment_method ?? 'midtrans',
                 provider: order.payment_mode === 'gateway' ? 'midtrans' : 'admin',
                 buyer: {
                     fullName: order.buyer?.name ?? '',
@@ -511,6 +501,7 @@ export default {
                 credit_card: 'Kartu kredit',
                 e_wallet: 'E-wallet',
                 qris: 'QRIS',
+                midtrans: 'Midtrans Snap',
             })[order.payment.payment_method] ?? 'Pembayaran';
             const verifiedSuccess =
                 order.status === 'success' &&
@@ -566,7 +557,7 @@ export default {
                 this.showPaymentModal = false;
                 return;
             }
-            this.showPaymentModal = true;
+            this.showPaymentModal = this.provider === 'admin';
         },
 
         async refreshOrder() {
@@ -599,7 +590,7 @@ export default {
                 );
                 const config = await ApiPayment.getConfig();
                 if (config.provider === 'midtrans') {
-                    await loadSnapSdk(config.client_key, config.is_production);
+                    await loadMidtransSnap(config.client_key, config.is_production);
                 }
             } catch (error) {
                 console.error('Gagal menyiapkan pembayaran:', error);
@@ -622,6 +613,13 @@ export default {
                 },
                 onClose: () => void this.refreshOrder(),
             });
+        },
+
+        async resumePayment() {
+            if (!this.paymentCheckout) {
+                await this.preparePayment();
+            }
+            this.payWithMidtrans();
         },
 
         async handleVerifiedSuccess(orderId, fontIds) {

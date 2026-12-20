@@ -2,7 +2,7 @@ import { defineStore } from "pinia";
 
 const STORAGE_KEY = "fontstore.pendingOrder";
 const objectIdPattern = /^[a-f\d]{24}$/i;
-const paymentMethods = ["bank_transfer", "credit_card", "e_wallet", "qris"];
+const paymentMethods = ["bank_transfer", "credit_card", "e_wallet", "qris", "midtrans"];
 
 function isRecord(value) {
     return typeof value === "object" && value !== null && !Array.isArray(value);
