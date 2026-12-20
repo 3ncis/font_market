@@ -166,7 +166,11 @@ export default defineComponent({
             }).format(timestamp);
         },
         formatPaymentMethod(value) {
-            return ({ bank_transfer: 'Transfer bank', qris: 'QRIS' }[value] || 'Pembayaran');
+            return ({
+                bank_transfer: 'Transfer bank',
+                qris: 'QRIS',
+                midtrans: 'Pilih di Midtrans Snap',
+            }[value] || 'Pembayaran');
         },
     },
     mounted() {

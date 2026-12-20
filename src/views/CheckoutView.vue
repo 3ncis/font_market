@@ -177,7 +177,18 @@
 
           <div class="h-px w-full bg-[#E2E2E4]"></div>
 
-          <div class="flex flex-col gap-3">
+          <div v-if="paymentProvider === 'midtrans'"
+            class="rounded border border-[#E2E2E4] bg-[#F6F6F5] p-[18px]">
+            <p class="font-['Geist'] text-sm font-semibold text-[#121214]">
+              Pilih metode pembayaran di Midtrans
+            </p>
+            <p class="mt-2 font-['Geist'] text-xs leading-[18.6px] text-[#68686C]">
+              Setelah pesanan dibuat, jendela pembayaran Midtrans Sandbox akan terbuka di sini.
+              Pilih QRIS, transfer bank, e-wallet, kartu, atau metode lain yang tersedia.
+            </p>
+          </div>
+
+          <div v-else class="flex flex-col gap-3">
             <label v-for="method in paymentMethods" :key="method.id" :class="[
               'flex cursor-pointer flex-col gap-3 rounded border p-[18px] transition-colors',
               paymentMethod === method.id
@@ -351,10 +362,14 @@
           </label>
 
           <!-- Pay Button -->
-          <button type="button" :disabled="!agreedToTerms || isSubmitting"
+          <button type="button" :disabled="!agreedToTerms || isSubmitting || !paymentConfigLoaded || paymentStarted"
             class="flex h-12 w-full items-center justify-center gap-2.5 rounded border border-[#121214] bg-[#121214] px-5 font-['Geist'] text-sm font-semibold text-white transition-colors hover:bg-[#383735] disabled:cursor-not-allowed disabled:opacity-50"
             @click="proceedToPayment">
-            <span>{{ isSubmitting ? 'Membuat pesanan...' : `Buat pesanan · ${formatPrice(total)}` }}</span>
+            <span>{{ paymentStarted
+              ? 'Menunggu pembayaran...'
+              : isSubmitting
+                ? 'Membuat pesanan...'
+                : `Buat pesanan · ${formatPrice(total)}` }}</span>
 
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18" fill="none"
               aria-hidden="true">
@@ -370,7 +385,7 @@
           <p class="font-['Geist'] text-[11px] leading-[17px] text-[#68686C]">
             {{ paymentProvider === 'admin'
               ? 'Setelah pesanan dibuat, pembayaran menunggu pemeriksaan admin.'
-              : 'Setelah pesanan dibuat, lanjutkan pembayaran melalui Midtrans.' }}
+              : 'Setelah pesanan dibuat, pilih metode dan selesaikan pembayaran melalui Midtrans.' }}
             Font tersedia di Koleksi Saya setelah pembayaran diverifikasi.
           </p>
 
@@ -399,6 +414,7 @@ import { useAuthStore } from '@/core/auth/authStores';
 import ApiOrder from '@/core/api/order/order.api';
 import ApiPayment from '@/core/api/payment/payment.api';
 import { usePaymentPreviewStore } from '@/core/payment/paymentPreview';
+import { loadMidtransSnap } from '@/core/payment/midtransSnap';
 
 const ATTEMPT_KEY = 'fontstore.checkoutAttempt';
 const objectIdPattern = /^[a-f\d]{24}$/i;
@@ -460,6 +476,8 @@ export default {
       paymentMethod: 'qris',
       agreedToTerms: false,
       isSubmitting: false,
+      paymentConfigLoaded: false,
+      paymentStarted: false,
       navigationError: '',
       buyerProfileError: '',
       serviceFee: 0,
@@ -475,6 +493,8 @@ export default {
         throw new TypeError('The payment configuration API returned an invalid provider.');
       }
       this.paymentProvider = config.provider;
+      this.paymentMethod = config.provider === 'midtrans' ? 'midtrans' : 'qris';
+      this.paymentConfigLoaded = true;
     } catch (error) {
       console.error('Gagal memuat konfigurasi pembayaran:', error);
       this.navigationError = 'Konfigurasi pembayaran tidak dapat dimuat. Silakan coba kembali.';
@@ -599,6 +619,10 @@ export default {
         this.navigationError = 'Mohon setujui ketentuan pembelian terlebih dahulu.';
         return false;
       }
+      if (!this.paymentConfigLoaded) {
+        this.navigationError = 'Konfigurasi pembayaran belum tersedia. Silakan coba kembali.';
+        return false;
+      }
       return true;
     },
 
@@ -608,7 +632,11 @@ export default {
       this.navigationError = '';
       try {
         const fontIds = this.cartItems.map((item) => item.id);
-        const paymentMethod = this.paymentMethod === 'va' ? 'bank_transfer' : this.paymentMethod;
+        const paymentMethod = this.paymentProvider === 'midtrans'
+          ? 'midtrans'
+          : this.paymentMethod === 'va'
+            ? 'bank_transfer'
+            : this.paymentMethod;
         const requestStartedAt = Date.now();
         const order = await ApiOrder.create(
           fontIds,
@@ -636,7 +664,7 @@ export default {
           ? createdAt - (requestStartedAt + responseReceivedAt) / 2
           : 0;
         const preview = {
-          paymentMethod: this.paymentMethod,
+          paymentMethod,
           provider: this.paymentProvider,
           buyer: { ...this.buyer },
           items: this.cartItems.map((item) => ({
@@ -659,6 +687,42 @@ export default {
           fontIds,
           serverTimeOffsetMs,
         });
+        if (this.paymentProvider === 'midtrans') {
+          await loadMidtransSnap(paymentCheckout.client_key, paymentCheckout.is_production);
+          if (!window.snap?.pay) {
+            throw new Error('Midtrans Snap is not available.');
+          }
+          window.localStorage.removeItem(ATTEMPT_KEY);
+          this.paymentStarted = true;
+          let hasNavigated = false;
+          const openPaymentStatus = () => {
+            if (hasNavigated) return;
+            hasNavigated = true;
+            void this.$router.push({
+              name: 'payment-confirmation',
+              query: { orderId: order.id },
+            }).catch((error) => {
+              console.error('Gagal membuka status pembayaran:', error);
+              this.navigationError = 'Halaman status pembayaran tidak dapat dibuka.';
+              this.paymentStarted = false;
+            });
+          };
+          try {
+            window.snap.pay(paymentCheckout.snap_token, {
+              onSuccess: openPaymentStatus,
+              onPending: openPaymentStatus,
+              onError: (error) => {
+                console.error('Midtrans Snap melaporkan pembayaran gagal:', error);
+                openPaymentStatus();
+              },
+              onClose: openPaymentStatus,
+            });
+          } catch (error) {
+            this.paymentStarted = false;
+            throw error;
+          }
+          return;
+        }
         window.localStorage.removeItem(ATTEMPT_KEY);
         await this.$router.push({
           name: 'payment-confirmation',

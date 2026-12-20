@@ -3,7 +3,7 @@ import { ApiEndpoints } from "../../utils/url_api";
 import { readSuccessResponse } from "../../utils/apiResponse";
 
 const objectIdPattern = /^[a-f\d]{24}$/i;
-const paymentMethods = ["bank_transfer", "credit_card", "e_wallet", "qris"];
+const paymentMethods = ["bank_transfer", "credit_card", "e_wallet", "qris", "midtrans"];
 
 class ApiOrder {
     async getAll() {

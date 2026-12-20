@@ -10,7 +10,7 @@
                 </p>
             </div>
             <span class="shrink-0 rounded bg-[#F6F6F5] px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-[#68686C]">
-                Gratis
+                {{ isFree ? 'Gratis' : 'Dibeli' }}
             </span>
         </div>
 
